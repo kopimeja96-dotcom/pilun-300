@@ -1,0 +1,240 @@
+{% extends "kerangka.html" %}
+{% block judul %}PILUN &mdash; DASHBOARD{% endblock %}
+{% block isi %}
+<div class="kepala-hal">
+  <div>
+    <div class="k211-atas"><span class="k211-pil"><b>PILUN</b> / Dashboard</span><span class="k211-pil">{{ waktu }}</span></div><h1 class="k211-judul">Ringkasan <em>perkara</em></h1>
+    <div class="sub">{{ total }} perkara terlihat oleh akun ini</div>
+  </div>
+</div>
+{% if pesan %}<div class="pesan">{{ pesan }}</div>{% endif %}
+{% if salah %}<div class="salah">{{ salah }}</div>{% endif %}
+
+{# Langkah K208: gaya pindah ke static/pilun.css (kartu-dash, dc-*, pai-*, arsip-panel, tbl-dash). #}
+{# Langkah K196: tombol hitung arsip. arsip_q dipakai tautan kartu supaya Daftar Laporan ikut tersaring. #}
+{% set arsip_q = (arsip.q if arsip else none) %}
+{% if arsip_tombol is defined %}{{ arsip_tombol() }}{% endif %}
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  Array.prototype.forEach.call(document.querySelectorAll('.k211-kartu a.kt .angka'),function(e){
+    var t=(e.textContent||'').trim();
+    if(!/^\d+$/.test(t))return;
+    var n=+t,m=null;
+    if(n<2)return;
+    function langkah(w){
+      if(m===null)m=w;
+      var s=Math.min((w-m)/900,1);
+      e.textContent=(s<1)?String(Math.round(n*(1-Math.pow(1-s,3)))):t;
+      if(s<1)requestAnimationFrame(langkah);
+    }
+    e.textContent='0';
+    requestAnimationFrame(langkah);
+  });
+});
+</script>
+<div class="kartu-dash k211-kartu">
+  <a class="kt" href="{{ url_for('daftar', arsip=arsip_q) }}{% if not arsip_q %}#k217=semua{% endif %}"><div class="k211-nm"><i></i>Perkara terlihat</div><div class="angka">{{ total }}</div><div class="k211-kc">semua yang tampil bagi Anda</div></a>
+  <a class="kt{% if per_status.get('masuk') %} perhatian{% endif %}" href="{{ url_for('daftar', arsip=arsip_q, status='masuk') }}"><div class="k211-nm"><i></i>Belum disposisi</div><div class="angka">{{ per_status.get('masuk',0) }}</div><div class="k211-kc">menunggu penunjukan</div></a>
+  <a class="kt" href="{{ url_for('daftar', arsip=arsip_q, status='lidik') }}"><div class="k211-nm"><i></i>Tahap Lidik</div><div class="angka">{{ per_status.get('lidik',0) }}</div><div class="k211-kc">penyelidikan</div></a>
+  <a class="kt" href="{{ url_for('daftar', arsip=arsip_q, status='sidik') }}"><div class="k211-nm"><i></i>Tahap Sidik</div><div class="angka">{{ per_status.get('sidik',0) }}</div><div class="k211-kc">penyidikan</div></a>
+  <a class="kt" href="{{ url_for('daftar', arsip=arsip_q, status='tersangka') }}"><div class="k211-nm"><i></i>Tahap Tersangka</div><div class="angka">{{ per_status.get('tersangka',0) }}</div><div class="k211-kc">sudah ada tersangka</div></a>
+  {# Langkah K206: kartu SELRA #}
+  {% if selra %}{{ selra }}{% endif %}
+</div>
+
+{# Langkah K176: panel cari laporan + diagram lingkaran berpanah (mengganti diagram K175).
+   Langkah K208: seluruh gayanya kini di static/pilun.css (.dc-* dan .pai-*). #}
+<div class="dc-kartu k212-cari">
+  <h2>Cari laporan</h2>
+  <input type="search" id="dc_cari" placeholder="Ketik: nomor laporan, pelapor, terlapor, tindak pidana, penyidik, unit, status, tanggal" autocomplete="off">
+  {% if rows is not defined %}<div class="kecil" style="margin-top:6px">Pencarian baru aktif setelah aplikasi dinyalakan ulang.</div>{% endif %}
+  <div class="dc-hasil k216-hasil" id="dc_hasil" hidden>
+    <div class="k216-jml" id="k216_jml" hidden></div>
+    {% for r in (rows or []) %}
+    {% set ket = ('belum disposisi' if r.status == 'masuk' else r.status) %}
+    {% set cari = (r.label ~ ' ' ~ ket ~ ' ' ~ (r.unit or '') ~ ' ' ~ (r.pj_nama or '') ~ ' ' ~ (r.pelapor or '') ~ ' ' ~ (r.terlapor or '') ~ ' ' ~ (r.pidana or '') ~ ' ' ~ (r.tgl_tampil or ''))|lower %}
+    {# Langkah K184: laporan belum disposisi juga bisa diklik (meja kerjanya dibuka untuk penunjukan). #}
+    <a class="dc-butir k214-butir k216-butir{% if r.arsip %} dc-arsip{% endif %}" href="{{ url_for('detail', p=r.path) }}" data-cari="{{ cari }}" data-u="{{ r.unit or '' }}" data-t="{{ r.tgl_iso or '' }}"{% if r.arsip %} data-a="1"{% endif %}><span class="k216-kiri"><b>{% set lb = r.label|string %}{% set ada = lb[:7] == '[ARSIP]' %}{% if ada or r.arsip %}<i class="k216-tag">ARSIP</i>{% endif %}{{ lb[7:]|trim if ada else lb }}</b><span class="k216-sub">{{ r.pelapor or '-' }} / {{ r.terlapor or '-' }}{% if r.pidana %} &middot; {{ r.pidana }}{% endif %}</span></span><span class="k216-kanan"><span class="k216-pil">{{ ket }}</span><span class="k216-un">{{ r.unit or '-' }}</span></span></a>
+    {% endfor %}
+    <div class="dc-butir kecil" id="dc_kosong" hidden>Tidak ada laporan yang cocok.</div>
+  </div>
+</div>
+<script>
+(function(){
+  var c=document.getElementById('dc_cari'),h=document.getElementById('dc_hasil'),ks=document.getElementById('dc_kosong');
+  if(!c||!h||!ks)return;
+  var b=Array.prototype.slice.call(h.querySelectorAll('[data-cari]')),tampil=[],sorot=-1;
+  function tandai(){
+    tampil.forEach(function(x,i){if(i===sorot)x.classList.add('dc-sorot');else x.classList.remove('dc-sorot');});
+    if(tampil[sorot]&&tampil[sorot].scrollIntoView)tampil[sorot].scrollIntoView({block:'nearest'});
+  }
+  function saring(){
+    var k=c.value.toLowerCase().split(/\s+/).filter(Boolean);
+    tampil=[];
+    b.forEach(function(x){
+      var t=x.getAttribute('data-cari')||'';
+      var ok=k.length>0&&k.every(function(w){return t.indexOf(w)>=0;});
+      x.hidden=!ok;if(ok)tampil.push(x);
+    });
+    var ada216=tampil.length>0,j216=document.getElementById('k216_jml');ks.hidden=!(k.length>0&&!ada216);if(j216){j216.textContent=tampil.length+' laporan cocok';j216.hidden=!ada216;}
+    h.hidden=(k.length===0);
+    sorot=-1;tandai();
+  }
+  c.addEventListener('input',saring);
+  c.addEventListener('focus',saring);
+  c.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      if(!tampil.length)return;
+      e.preventDefault();
+      sorot=(e.key==='ArrowDown')?Math.min(sorot+1,tampil.length-1):Math.max(sorot-1,0);
+      tandai();
+    }else if(e.key==='Enter'){
+      var x=tampil[sorot>=0?sorot:0];
+      if(x&&x.tagName==='A'){e.preventDefault();x.click();}
+    }else if(e.key==='Escape'){h.hidden=true;}
+  });
+  document.addEventListener('click',function(e){if(!e.target.closest('.dc-kartu'))h.hidden=true;});
+})();
+</script>
+
+{% macro pai(butir, jumlah) %}
+{% set warna = ['var(--blue-fg)', 'var(--orange-fg)', 'var(--green-fg)', 'var(--red-fg)', 'var(--violet-fg)', '#8a5a2b', '#0e7490', 'var(--orange-fg)', 'var(--slate-fg)', 'var(--arsip)'] %}
+<div class="pai-kartu">
+{% if jumlah and butir %}
+  {% set ns = namespace(lalu=0.0, maks=1) %}
+  {% for b in butir %}{% if b[1] > ns.maks %}{% set ns.maks = b[1] %}{% endif %}{% endfor %}
+  <svg class="pai" viewBox="0 0 320 160" role="img" aria-label="Diagram lingkaran">
+    {% for b in butir %}
+    {% set p = b[1] * 100.0 / jumlah %}
+    {% set w = 14 + 14.0 * b[1] / ns.maks %}
+    {% set r = 22 + w / 2 %}
+    {% set m = (ns.lalu + p / 2) * 3.6 %}
+    {% set kanan = (m <= 180) %}
+    {% set c = warna[loop.index0 % warna|length] %}
+    <a href="{{ b[2] }}">
+      <title>{{ b[0] }}: {{ b[1] }} laporan ({{ '%.0f'|format(p) }}%)</title>
+      <g transform="rotate({{ '%.2f'|format(ns.lalu * 3.6 - 90) }} 160 80)"><circle class="pai-busur" cx="160" cy="80" r="{{ '%.2f'|format(r) }}" pathLength="100" style="stroke:{{ c }};stroke-width:{{ '%.2f'|format(w) }}" stroke-dasharray="{{ '%.3f'|format(p) }} 100"></circle></g>
+      <g transform="rotate({{ '%.2f'|format(m) }} 160 80)">
+        <line class="pai-garis" x1="160" y1="{{ '%.2f'|format(80 - r) }}" x2="160" y2="18"></line>
+        <circle class="pai-titik" cx="160" cy="{{ '%.2f'|format(80 - r) }}" r="2.2"></circle>
+        <g transform="translate(160 18) rotate({{ '%.2f'|format(0 - m) }})">
+          <line class="pai-garis" x1="0" y1="0" x2="{{ 9 if kanan else -9 }}" y2="0"></line>
+          <text class="pai-nama" x="{{ 12 if kanan else -12 }}" y="-1" text-anchor="{{ 'start' if kanan else 'end' }}">{{ b[0] }}</text>
+          <text class="pai-nilai" x="{{ 12 if kanan else -12 }}" y="8.5" text-anchor="{{ 'start' if kanan else 'end' }}">{{ '%.0f'|format(p) }}% &middot; {{ b[1] }} laporan</text>
+        </g>
+      </g>
+    </a>
+    {% set ns.lalu = ns.lalu + p %}
+    {% endfor %}
+    <circle class="pai-tengah" cx="160" cy="80" r="20"></circle>
+    <text x="160" y="82" class="pai-angka">{{ jumlah }}</text>
+    <text x="160" y="90" class="pai-ket">laporan</text>
+  </svg>
+{% else %}<div class="kecil">Belum ada perkara.</div>{% endif %}
+</div>
+{% endmacro %}
+{% set ks = namespace(b=[]) %}
+{% for s in urut_status %}{% if per_status.get(s) %}{% set ks.b = ks.b + [[('belum disposisi' if s == 'masuk' else s), per_status.get(s), url_for('daftar', arsip=arsip_q, status=s)]] %}{% endif %}{% endfor %}
+{% set ku = namespace(b=[]) %}
+{% for u, n in per_unit %}{% set ku.b = ku.b + [[u, n, url_for('daftar', arsip=arsip_q, unit=('(kosong)' if u == '(belum ada unit)' else u))]] %}{% endfor %}
+<div class="dua-dash k211-susun">
+  <div class="bagian-dash k211-status">
+    <h2>Perkara per <em>status</em></h2>
+    <div class="k211-batang">{% for b in ks.b %}{% set p = (b[1] * 100.0 / total) if total else 0 %}<a class="k211-brs" href="{{ b[2] }}"><span class="k211-bnama">{{ b[0]|replace('_', ' ') }}</span><span class="k211-rel"><span class="k211-isi" style="width:{{ '%.1f'|format(p) }}%"></span></span><span class="k211-bnilai">{{ b[1] }} &middot; {{ '%.0f'|format(p) }}%</span></a>{% else %}<div class="kecil">Belum ada perkara.</div>{% endfor %}</div>
+  </div>
+  <div class="bagian-dash">
+    <h2>Perkara per <em>unit</em></h2>
+    <div class="k214-unit" id="k214_unit" data-total="{{ total }}" data-arsip="{{ 1 if (not arsip or arsip.hitung) else 0 }}">
+<div class="k214-rentang" id="k214_rentang" role="group" aria-label="Rentang waktu" hidden><button type="button" data-r="30" aria-pressed="false">30 hari</button><button type="button" data-r="3b" aria-pressed="false">3 bulan</button><button type="button" data-r="tahun" aria-pressed="false">Tahun ini</button><button type="button" data-r="semua" aria-pressed="true">Semua</button></div>
+<div class="k214-badan" id="k214_badan">{% if total and ku.b %}<div class="k214-cincin"><svg viewBox="0 0 160 160" aria-hidden="true">{% set kl = namespace(lalu=0.0) %}{% for b in ku.b %}{% set p = b[1] * 100.0 / total %}<g transform="rotate({{ '%.2f'|format(kl.lalu * 3.6) }} 80 80)"><circle class="k214-ruas k214-w{{ loop.index if loop.index < 6 else 6 }}" cx="80" cy="80" r="64" pathLength="100" stroke-dasharray="{{ '%.2f'|format([p - 0.6, 0.2]|max) }} 100"></circle></g>{% set kl.lalu = kl.lalu + p %}{% endfor %}</svg><b><span class="k214-jml">{{ total }}</span><small>laporan</small></b></div><div class="k214-leg">{% for b in ku.b %}{% set p = b[1] * 100.0 / total %}<a class="k214-brs" href="{{ b[2] }}" data-u="{{ b[0] }}" data-n="{{ b[1] }}"><i class="k214-w{{ loop.index if loop.index < 6 else 6 }}"></i><span class="k214-nama">{{ b[0] }}</span><span class="k214-nilai">{{ b[1] }} &middot; {{ '%.0f'|format(p) }}%</span></a>{% endfor %}</div>{% else %}<div class="kecil">Belum ada perkara.</div>{% endif %}</div>
+<div class="kecil k214-cat" id="k214_cat" hidden></div>
+</div>
+<script>
+(function(){
+  var k=document.getElementById('k214_unit'),rt=document.getElementById('k214_rentang'),
+      bd=document.getElementById('k214_badan'),ct=document.getElementById('k214_cat');
+  if(!k||!rt||!bd||!ct)return;
+  var ars=k.getAttribute('data-arsip')==='1',href={},server={},urut=[],data=[];
+  Array.prototype.forEach.call(bd.querySelectorAll('a.k214-brs'),function(a){
+    var u=a.getAttribute('data-u');
+    href[u]=a.getAttribute('href');server[u]=+a.getAttribute('data-n');urut.push(u);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#dc_hasil a[data-cari]'),function(a){
+    if(!ars&&a.getAttribute('data-a')==='1')return;
+    data.push([a.getAttribute('data-u')||'(belum ada unit)',a.getAttribute('data-t')||'']);
+  });
+  function hitung(dari){
+    var h={},n=0,tanpa=0;
+    data.forEach(function(d){
+      if(dari!==null){
+        if(!/^\d{4}-\d{2}-\d{2}/.test(d[1])){tanpa++;return;}
+        if(d[1].slice(0,10)<dari)return;
+      }
+      h[d[0]]=(h[d[0]]||0)+1;n++;
+    });
+    return {h:h,n:n,tanpa:tanpa};
+  }
+  /* pilihan rentang hanya muncul bila hitungan di halaman sama persis dengan hitungan server */
+  var semua=hitung(null);
+  if(semua.n!==+k.getAttribute('data-total'))return;
+  if(urut.length!==Object.keys(semua.h).length)return;
+  if(!urut.every(function(u){return semua.h[u]===server[u];}))return;
+  rt.hidden=false;
+  function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+  function batas(r){
+    var d=new Date();
+    if(r==='semua')return null;
+    if(r==='tahun')return d.getFullYear()+'-01-01';
+    if(r==='3b'){d.setMonth(d.getMonth()-3);return iso(d);}
+    d.setDate(d.getDate()-30);return iso(d);
+  }
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
+  function gambar(x){
+    if(!x.n){bd.innerHTML='<div class="kecil">Tidak ada laporan pada rentang ini.</div>';return;}
+    var daftar=Object.keys(x.h).map(function(u){return [u,x.h[u]];});
+    daftar.sort(function(a,b){return (b[1]-a[1])||(a[0]<b[0]?-1:1);});
+    var lalu=0,c='',l='';
+    daftar.forEach(function(d,i){
+      var p=d[1]*100/x.n,w='k214-w'+Math.min(i+1,6);
+      c+='<g transform="rotate('+(lalu*3.6).toFixed(2)+' 80 80)"><circle class="k214-ruas '+w+'" cx="80" cy="80" r="64" pathLength="100" stroke-dasharray="'+Math.max(p-0.6,0.2).toFixed(2)+' 100"></circle></g>';
+      l+='<a class="k214-brs" href="'+esc(href[d[0]]||'#')+'"><i class="'+w+'"></i><span class="k214-nama">'+esc(d[0])+'</span><span class="k214-nilai">'+d[1]+' &middot; '+Math.round(p)+'%</span></a>';
+      lalu+=p;
+    });
+    bd.innerHTML='<div class="k214-cincin"><svg viewBox="0 0 160 160" aria-hidden="true">'+c+'</svg><b><span class="k214-jml">'+x.n+'</span><small>laporan</small></b></div><div class="k214-leg">'+l+'</div>';
+  }
+  rt.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-r]');
+    if(!b)return;
+    Array.prototype.forEach.call(rt.querySelectorAll('button'),function(y){y.setAttribute('aria-pressed',y===b?'true':'false');});
+    var r=b.getAttribute('data-r'),x=hitung(batas(r));
+    gambar(x);
+    if(r!=='semua'&&x.tanpa){
+      ct.textContent=x.tanpa+' laporan tanpa tanggal yang terbaca tidak ikut dihitung pada rentang ini.';
+      ct.hidden=false;
+    }else{ct.hidden=true;}
+  });
+})();
+</script>
+  </div>
+</div>
+
+{# Langkah K196: panel arsip data lama, terpisah dari perkara aplikasi; bisa dibuka dan ditutup. #}
+{% if arsip and arsip.total %}
+<details class="arsip-panel k212-arsip">
+  <summary><span class="k212-jdl">Arsip <em>data lama</em></span><span class="k212-pil">{{ arsip.total }} laporan &middot; sebelum aplikasi</span></summary>
+  <div class="kecil" style="margin:8px 0">Disalin dari spreadsheet unit dan hanya bisa dilihat. {{ 'Saat ini ikut dihitung pada angka di atas.' if arsip.hitung else 'Saat ini tidak ikut dihitung pada angka di atas.' }}</div>
+  <div class="dua-dash">
+    <table class="tbl-dash"><tr><th>Unit</th><th>Jumlah</th><th>Masih lidik</th><th>Selesai</th></tr>
+      {% for u, n, jalan, beres, href in arsip.unit %}<tr><td><a href="{{ href }}">{{ u or '(tanpa unit)' }}</a></td><td>{{ n }}</td><td>{{ jalan }}</td><td>{{ beres }}</td></tr>{% endfor %}
+    </table>
+    <table class="tbl-dash"><tr><th>Status</th><th>Jumlah</th></tr>
+      {% for s, n, href in arsip.status %}<tr><td><a href="{{ href }}">{{ s }}</a></td><td>{{ n }}</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="k212-aksi"><a class="k212-tombol" href="/?arsip=1">Buka semua arsip di Daftar Laporan</a></div>
+</details>
+{% endif %}
+
+{# Langkah K174: panel 'Perlu perhatian' dihapus (permintaan pengguna; tempatnya akan dipakai untuk hal lain). #}
+{% endblock %}

@@ -1,0 +1,23 @@
+# Berkas sensitif — JANGAN pernah masuk repo (lihat docs/PROVISIONING.md)
+config/google_sheets_kunci.json
+config/google_oauth.json
+config/saya.json
+config/personel.json
+config/google_sheets_asli.txt
+config/google_sheets_uji.txt
+app/config/google_sheets_kunci.json
+app/config/google_oauth.json
+app/config/saya.json
+app/config/personel.json
+app/config/google_sheets_asli.txt
+app/config/google_sheets_uji.txt
+*.pem
+*.key
+.env
+kunci_sesi.txt
+# Hasil jalan lokal
+launcher.log
+__pycache__/
+*.pyc
+lokal/
+dist/

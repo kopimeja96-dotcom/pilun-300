@@ -1,0 +1,278 @@
+{% extends "kerangka.html" %}
+{# Langkah K188 (22 Nov 2026): halaman BUAT DOKUMEN BEBAS #}
+{% block judul %}PILUN &mdash; Buat Dokumen Bebas{% endblock %}
+{% block isi %}
+{# Langkah K225 (23 Nov 2026): tampilan Biru Dinas dan Emas; gayanya ada di static/pilun.css. Petunjuk (K199) muncul saat mouse di atas tanda tanya. #}
+<div class="k225">
+<div class="k225-kepala">
+  <div>
+    <h1>Buat Dokumen <em>Bebas</em></h1>
+    <div class="k225-sub">Membuat dokumen tanpa laporan. Hasilnya tidak muncul di Laporan dan Dashboard.<br><span class="path">{{ akar }}</span></div>
+  </div>
+  <div class="k225-bantu">
+    <button type="button" aria-label="Petunjuk penggunaan">?</button>
+    <div class="k225-bantu-isi"><div>
+      <b>Petunjuk Buat Dokumen Bebas</b>
+      <div>Membuat dokumen tanpa laporan. Hasilnya tidak membuat atau mengubah perkara, dan tidak muncul di LAPORAN maupun DASHBOARD. Folder hasilnya tertulis di bawah judul halaman.</div>
+      <b class="jdl">Membuat dokumen baru</b>
+      <ol>
+        <li>Di bagian "Buat baru", centang dokumen yang ingin dibuat. Semua boleh dicentang, tanpa urutan tahap.</li>
+        <li>Tekan Lanjut. Isian muncul dalam beberapa langkah; tombol Kembali dan Lanjut untuk berpindah, Batal untuk menutup.</li>
+        <li>Langkah "Dokumen dasar" hanya muncul bila dokumen yang dicentang merujuk surat lain. Pilih "Ikut dibuat sekarang", atau isi nomor dan tanggalnya bila suratnya sudah ada, atau kosongkan untuk melewati.</li>
+        <li>Langkah "Dasar laporan dan tim": isi keterangan singkat, jenis dasar, nomor dan tanggal laporan. Bila diminta, pilih penyidik pembantu.</li>
+        <li>Langkah berikutnya: lengkapi isian dokumen. Isian berwarna emas masih kosong.</li>
+        <li>Di langkah terakhir, tekan Generate.</li>
+      </ol>
+      <ul>
+        <li>Keterangan singkat dipakai untuk mencari berkas ini lagi nanti; isi dengan nama pelapor atau perkaranya.</li>
+        <li>Bila nomor dokumen dasar diisi, tanggalnya wajib diisi.</li>
+        <li>Nomor dokumen dasar yang dikosongkan akan kosong juga di dokumen.</li>
+        <li>Nomor, hari, bulan, tahun, dan tanggal surat diisi PILUN sendiri.</li>
+      </ul>
+      <b class="jdl">Membuka lagi dan menambah dokumen</b>
+      <ol>
+        <li>Di tabel "Dokumen bebas tersimpan", tekan Buka pada baris yang dicari.</li>
+        <li>"Buka folder" membuka foldernya; tombol Buka di tiap baris membuka dokumennya.</li>
+        <li>Untuk menambah dokumen ke berkas yang sama, centang di bagian "Tambah dokumen" lalu tekan Lanjut. Dokumen bertanda "sudah dibuat" boleh dibuat lagi.</li>
+      </ol>
+      <b class="jdl">Catatan</b>
+      <ul>
+        <li>Tabel hanya memuat dokumen bebas yang boleh Anda buka.</li>
+        <li>Menghapus hanya bisa dilakukan pembuatnya dan Pengelola. Berkas yang dihapus tidak dimusnahkan, melainkan dipindahkan ke folder dokumen_bebas_terhapus.</li>
+      </ul>
+    </div></div>
+  </div>
+</div>
+{% if pesan %}<div class="pesan">{{ pesan }}</div>{% endif %}
+{% if salah %}<div class="salah">{{ salah }}</div>{% endif %}
+{% if hasil %}<div class="{{ 'pesan' if hasil.rc == 0 else 'salah' }}"><b>{{ hasil.judul }}</b> &mdash; {{ 'selesai' if hasil.rc == 0 else 'GAGAL (kode ' ~ hasil.rc ~ ')' }}
+  <pre style="white-space:pre-wrap;margin:6px 0 0">{{ hasil.keluaran }}</pre></div>{% endif %}
+{% if kini %}<a class="k225-balik" href="/bebas">&larr; Semua dokumen bebas</a>{% endif %}
+
+<div class="k225-dua">
+{% if kini %}
+<section class="k225-panel">
+  <h2>{{ kini.ket or '(tanpa keterangan)' }}</h2>
+  <div class="k225-ket">Dibuat {{ kini.dibuat }} oleh {{ kini.pembuat }}<br>{{ kini.tim }}<br><span class="path">{{ kini.folder }}</span></div>
+  <div class="k225-aksi"><form method="post" action="/bebas/buka" class="inline"><input type="hidden" name="b" value="{{ kini.id }}"><button type="submit" class="k225-tb k225-kecil">Buka folder</button></form>{% if kini.hapus %}{# Langkah K189: hapus, hanya pembuat dan pengelola #}<form method="post" action="/bebas/hapus" class="inline"><input type="hidden" name="b" value="{{ kini.id }}"><button type="button" class="k225-tb k225-kecil k225-bahaya" onclick="document.getElementById('k227_hapus').showModal()">Hapus dokumen bebas</button>{# Langkah K227: konfirmasi hapus memakai dialog PILUN, bukan kotak bawaan peramban #}<dialog id="k227_hapus" class="modal" aria-labelledby="k227_judul"><div class="k227-badan"><h2 id="k227_judul">Hapus dokumen bebas?</h2><p>Hapus dokumen bebas ini beserta semua dokumennya? Ia tidak akan tampil lagi di aplikasi.</p><div class="k227-kaki"><button type="button" id="k227_batal" onclick="document.getElementById('k227_hapus').close()">Batal</button><button type="submit" id="k227_ya">Hapus</button></div></div></dialog></form>{% endif %}</div>
+  {% if kini.berkas %}
+  <div class="k225-daftar">
+  {% for r in kini.berkas %}<div class="k225-brs k225-brs-dok" style="--i:{{ loop.index0 if loop.index0 < 8 else 8 }}"><span class="k225-nm">{{ r }}</span><form method="post" action="/bebas/buka" class="inline"><input type="hidden" name="b" value="{{ kini.id }}"><input type="hidden" name="rel" value="{{ r }}"><button type="submit" class="k225-tb k225-kecil">Buka</button></form></div>
+  {% endfor %}
+  </div>
+  {% else %}<div class="k225-ket">Belum ada dokumen di berkas ini.</div>{% endif %}
+</section>
+{% endif %}
+
+<form method="post" action="/bebas/buat" id="f_bebas" class="k225-panel">
+  <input type="hidden" name="b" value="{{ kini.id if kini else '' }}">
+  <h2>{% if kini %}Tambah dokumen{% else %}Buat baru{% endif %}</h2>
+  <div class="k225-ket">{% if kini %}Centang dokumen yang ingin ditambahkan, lalu tekan Lanjut. Dokumen bertanda "sudah dibuat" boleh dibuat lagi.{% else %}Centang dokumen yang ingin dibuat, lalu tekan Lanjut. Semua dokumen boleh dicentang, tanpa urutan tahap.{% endif %}</div>
+  {% for tahap, isi in dok|groupby('tahap') %}
+  <div class="k225-tahap" style="--i:{{ loop.index0 if loop.index0 < 8 else 8 }}"><h3>{{ tahap }}</h3>
+    <div class="k225-kisi">
+    {% for d in isi %}<label class="k225-pd"><input type="checkbox" name="dok" value="{{ d.id }}"><span>{{ d.nama }}</span>{% if d.id in sudah.dok %}<small>sudah dibuat</small>{% endif %}</label>
+    {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <div class="k225-pilih-bar"><span class="kecil" id="b_ket"></span><span class="k225-jml" id="k225_jml">Belum ada dokumen dipilih</span><button type="button" class="k225-tb k225-utama" id="b_lanjut">Lanjut</button></div>
+
+  <dialog id="dlg_bebas" class="modal" aria-labelledby="dlg_judul">
+    <div class="modal-badan">
+      <div class="modal-kepala"><div><h2 id="dlg_judul"></h2><div class="kecil" id="dlg_urut"></div></div></div>
+      <div class="k225-maju" id="k225_maju" aria-hidden="true"></div>
+      <div class="modal-isi">
+        <section id="s_dasar" data-langkah data-judul="Dokumen dasar" hidden>
+          <div class="kecil" style="margin-bottom:10px">Dokumen yang dicentang merujuk dokumen dasar di bawah ini. Pilih ikut dibuat sekarang, atau isi nomor dan tanggalnya bila suratnya sudah ada. Boleh dilewati: kosongkan saja, nomornya akan kosong di dokumen.</div>
+          <div id="isi_dasar"></div>
+        </section>
+        <div id="isi_muat"></div>
+        <div class="salah" id="dlg_salah" style="display:none"></div>
+      </div>
+      <div class="modal-kaki"><button type="button" id="b_batal">Batal</button><button type="button" id="b_mundur">Kembali</button><button type="button" class="utama" id="b_maju">Lanjut</button></div>
+    </div>
+  </dialog>
+</form>
+
+{% if not kini %}
+<section class="k225-panel">
+  <h2>Dokumen bebas tersimpan</h2>
+  <div class="k225-ket">Hanya yang boleh Anda buka.</div>
+  {% if daftar %}
+  <div class="k225-daftar">
+  {% for x in daftar %}<a class="k225-brs" href="/bebas?b={{ x.id|urlencode }}" style="--i:{{ loop.index0 if loop.index0 < 8 else 8 }}"><span class="k225-tgl">{{ x.dibuat }}</span><span class="k225-teks"><span class="k225-nm">{{ x.ket or '(tanpa keterangan)' }}</span><span class="k225-ktr">{{ x.pembuat }}</span></span><span class="k225-n">{{ x.n }} dokumen</span></a>
+  {% endfor %}
+  </div>
+  {% else %}<div class="k225-ket">Belum ada dokumen bebas yang boleh Anda buka.</div>{% endif %}
+</section>
+{% endif %}
+</div>
+</div>
+<script>
+(function(){
+  var DOK={{ dok|tojson }},SUDAH={{ sudah.nomor|tojson }};
+  function $(i){return document.getElementById(i);}
+  var f=$('f_bebas'),dlg=$('dlg_bebas'),sDasar=$('s_dasar'),isiDasar=$('isi_dasar'),isiMuat=$('isi_muat');
+  var bMaju=$('b_maju'),bMundur=$('b_mundur'),peta={},pos=0,adaDasar=false,muatUntuk='';
+  if(!f||!dlg)return;
+  DOK.forEach(function(d){peta[d.id]=d;});
+  function galat(t){var s=$('dlg_salah');s.textContent=t||'';s.style.display=t?'':'none';}
+  function kotak(id){return f.querySelector('input[name="dok"][value="'+id+'"]');}
+  function terpilih(){return DOK.filter(function(d){var k=kotak(d.id);return k&&k.checked;}).map(function(d){return d.id;});}
+  function pemilik(k){for(var i=0;i<DOK.length;i++){if(DOK[i].nomor.indexOf(k)>=0)return DOK[i];}return null;}
+  function kurang(){
+    var ids=terpilih(),h={},urut=[];
+    ids.forEach(function(id){peta[id].butuh.forEach(function(k){
+      if(SUDAH.indexOf(k)>=0)return;
+      var p=pemilik(k);
+      if(p&&ids.indexOf(p.id)>=0)return;
+      var g=p?p.id:'nomor:'+k;
+      if(!h[g]){h[g]={g:g,id:p?p.id:'',nama:p?p.nama:'Nomor '+k,kunci:[]};urut.push(h[g]);}
+      if(h[g].kunci.indexOf(k)<0)h[g].kunci.push(k);
+    });});
+    return urut;
+  }
+  function isiBaris(){
+    var tambah=false;
+    kurang().forEach(function(g){
+      var b=isiDasar.querySelector('[data-g="'+g.g+'"]');
+      if(!b){
+        b=document.createElement('div');b.setAttribute('data-g',g.g);
+        b.style.cssText='margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--edge-2)';
+        var h='<b></b>';
+        if(g.id)h+='<label style="display:block;margin:6px 0"><input type="checkbox" data-ikut value="'+g.id+'"> Ikut dibuat sekarang</label>';
+        h+='<div data-isi></div><label class="isian"><span>Tanggal dokumen</span><input class="isi" type="date" name="tgldasar__'+g.g+'"></label>';
+        b.innerHTML=h;b.querySelector('b').textContent=g.nama;isiDasar.appendChild(b);tambah=true;
+      }
+      g.kunci.forEach(function(k){
+        if(b.querySelector('input[name="nomor__'+k+'"]'))return;
+        var l=document.createElement('label');l.className='isian';
+        l.innerHTML='<span></span><input class="isi" maxlength="60" name="nomor__'+k+'" placeholder="kosongkan untuk melewati">';
+        l.querySelector('span').textContent='Nomor '+k;
+        b.querySelector('[data-isi]').appendChild(l);tambah=true;
+      });
+    });
+    return tambah;
+  }
+  isiDasar.addEventListener('change',function(e){
+    var t=e.target;
+    if(!t.hasAttribute||!t.hasAttribute('data-ikut'))return;
+    [].forEach.call(t.closest('[data-g]').querySelectorAll('input.isi'),function(x){x.disabled=t.checked;});
+  });
+  function cekDasar(){
+    var baris=[].slice.call(isiDasar.children),i,b,ik,tg,adaNo;
+    for(i=0;i<baris.length;i++){
+      b=baris[i];ik=b.querySelector('[data-ikut]');
+      if(ik&&ik.checked)continue;
+      tg=b.querySelector('input[type="date"]');
+      adaNo=[].some.call(b.querySelectorAll('input[name^="nomor__"]'),function(x){return x.value.trim();});
+      if(adaNo&&!tg.value){galat('Nomor diisi, jadi tanggal dokumennya wajib diisi: '+b.querySelector('b').textContent);return false;}
+    }
+    baris.forEach(function(b){
+      var ik=b.querySelector('[data-ikut]');
+      if(ik&&ik.checked){var k=kotak(ik.value);if(k)k.checked=true;b.remove();}
+    });
+    if(isiBaris()){galat('Dokumen yang ikut dibuat merujuk dokumen dasar lain. Centang, isi, atau kosongkan untuk melewati, lalu tekan Lanjut lagi.');return false;}
+    return true;
+  }
+  function langkah(){
+    var L=[].slice.call(isiMuat.querySelectorAll('[data-langkah]'));
+    if(adaDasar)L.unshift(sDasar);
+    return L;
+  }
+  function tampil(){
+    var L=langkah(),muatan=isiMuat.children.length>0;
+    sDasar.hidden=true;
+    [].forEach.call(isiMuat.querySelectorAll('[data-langkah]'),function(x){x.hidden=true;});
+    if(!L.length){$('dlg_judul').textContent='Memuat isian...';$('dlg_urut').textContent='';bMundur.disabled=true;return;}
+    if(pos>=L.length)pos=L.length-1;
+    L[pos].hidden=false;
+    $('dlg_judul').textContent=L[pos].getAttribute('data-judul');
+    $('dlg_urut').textContent=muatan?('Langkah '+(pos+1)+' dari '+L.length):'';
+    bMundur.disabled=pos===0;
+    bMaju.textContent=(muatan&&pos===L.length-1)?'Generate':'Lanjut';
+    var m=dlg.querySelector('.modal-isi');if(m)m.scrollTop=0;
+  }
+  function muat(){
+    var ids=terpilih().join(',');
+    function siap(){adaDasar=isiDasar.children.length>0;pos=adaDasar?1:0;tampil();}
+    if(muatUntuk===ids&&isiMuat.children.length){siap();return;}
+    bMaju.disabled=true;
+    fetch('/bebas/isian?dok='+encodeURIComponent(ids)+'&b='+encodeURIComponent(f.elements['b'].value),{headers:{'X-Pilun':'1'},credentials:'same-origin'})
+      .then(function(r){if(!r.ok)throw new Error('kode '+r.status);return r.text();})
+      .then(function(t){isiMuat.innerHTML=t;muatUntuk=ids;siap();})
+      .catch(function(e){galat('Isian tidak bisa dimuat ('+e.message+'). Tekan Lanjut untuk mencoba lagi, atau Batal.');})
+      .then(function(){bMaju.disabled=false;});
+  }
+  function kirim(){
+    var p=f.querySelector('select[name="pembantu1"]');
+    if(p&&!p.value&&p.options.length>1){
+      pos=langkah().indexOf(p.closest('[data-langkah]'));if(pos<0)pos=0;
+      tampil();galat('Penyidik pembantu belum dipilih.');return;
+    }
+    bMaju.disabled=true;bMaju.textContent='Membuat dokumen...';
+    f.submit();
+  }
+  bMaju.addEventListener('click',function(){
+    galat('');
+    var L=langkah();
+    if(!L.length){muat();return;}
+    if(L[pos]===sDasar){if(cekDasar())muat();return;}
+    if(pos<L.length-1){pos++;tampil();return;}
+    kirim();
+  });
+  bMundur.addEventListener('click',function(){galat('');if(pos>0){pos--;tampil();}});
+  $('b_batal').addEventListener('click',function(){dlg.close();});
+  $('b_lanjut').addEventListener('click',function(){
+    if(!terpilih().length){$('b_ket').textContent='Centang dulu paling sedikit satu dokumen.';return;}
+    $('b_ket').textContent='';
+    isiDasar.innerHTML='';isiMuat.innerHTML='';muatUntuk='';galat('');
+    bMaju.disabled=false;bMaju.textContent='Lanjut';
+    adaDasar=isiBaris();pos=0;
+    tampil();dlg.showModal();
+    if(!adaDasar)muat();
+  });
+  f.addEventListener('submit',function(e){e.preventDefault();});
+  f.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){e.preventDefault();if(dlg.open&&!bMaju.disabled)bMaju.click();}
+  });
+  /* K225: jumlah dicentang, garis kemajuan, arah geser */
+  (function(){
+    var hal=document.querySelector('.k225'),jml=$('k225_jml'),garis=$('k225_maju'),ket=$('b_ket');
+    var asli=tampil,posLama=-1,elLama=null;
+    function hitung(){
+      var n=0;
+      [].forEach.call(f.querySelectorAll('input[name="dok"]'),function(k){
+        if(k.checked)n++;
+        var l=k.closest('label');if(l)l.classList.toggle('k225-pilih',k.checked);
+      });
+      if(jml){jml.textContent=n?(n+' dokumen dipilih'):'Belum ada dokumen dipilih';jml.classList.toggle('k225-ada',n>0);}
+    }
+    tampil=function(){
+      asli();
+      var L=langkah(),muatan=isiMuat.children.length>0,n=L.length?L.length+(muatan?0:1):0,el=L.length?L[pos]:null,i;
+      if(garis){
+        while(garis.children.length<n)garis.appendChild(document.createElement('i'));
+        while(garis.children.length>n)garis.removeChild(garis.lastChild);
+        for(i=0;i<n;i++)garis.children[i].classList.toggle('k225-isi',i<=pos);
+      }
+      [].forEach.call(dlg.querySelectorAll('.k225-dari-kanan,.k225-dari-kiri'),function(x){x.classList.remove('k225-dari-kanan','k225-dari-kiri');});
+      if(el&&elLama&&el!==elLama&&dlg.open){void el.offsetWidth;el.classList.add(pos>=posLama?'k225-dari-kanan':'k225-dari-kiri');}
+      elLama=el;posLama=pos;
+    };
+    f.addEventListener('change',function(e){
+      if(e.target&&e.target.name==='dok'){hitung();if(ket)ket.textContent='';}
+    });
+    $('b_lanjut').addEventListener('click',function(){
+      hitung();
+      if(ket&&ket.textContent){ket.classList.remove('k225-tegur');void ket.offsetWidth;ket.classList.add('k225-tegur');}
+      if(hal&&dlg.open)hal.classList.add('k225-buka');
+    });
+    dlg.addEventListener('close',function(){if(hal)hal.classList.remove('k225-buka');hitung();});
+    window.addEventListener('pageshow',hitung);
+    hitung();
+  })();
+})();
+</script>
+{% endblock %}

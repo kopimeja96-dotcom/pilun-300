@@ -1,0 +1,458 @@
+{% extends "kerangka.html" %}
+{% block judul %}PILUN &mdash; Daftar Laporan{% endblock %}
+{% block isi %}
+<div class="kepala-hal">
+  <div>
+    <h1 class="k211-judul">{% if request.args.get('selesai') == '1' %}Penyelesaian <em>perkara</em>{% else %}Daftar <em>laporan</em>{% endif %}</h1>{# Langkah K206 #}
+    <div class="sub">Sumber: {{ sumber }} &middot; {{ n }} perkara</div>
+  </div>
+  <div class="bar">
+    <div class="k218-aksi"><form method="post" action="{{ url_for('segarkan') }}"><button type="submit" class="k218-hantu"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Segarkan indeks</span></button></form>{% if boleh_buat %}<button type="button" class="k218-baru" id="buka_baru"><i><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v12M2 8h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></i><span>Perkara baru</span></button>
+    {% else %}<button type="button" class="k218-baru" disabled title="{{ alasan_buat }}"><i><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v12M2 8h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></i><span>Perkara baru</span></button><span class="kecil k218-alasan">{{ alasan_buat }}</span>{% endif %}</div>
+  </div>
+</div>
+{% if pesan %}<div class="pesan">{{ pesan }}</div>{% endif %}
+{% if salah %}<div class="salah">{{ salah }}</div>{% endif %}
+{# Langkah K173: kotak cari + saringan dari kartu Dashboard (?status=, ?unit=, ?tanpa_penyidik=1). #}
+<div class="bar">
+  <input type="search" id="cari_laporan" placeholder="Cari: nomor laporan, status, unit, penyidik, pelapor, terlapor, tindak pidana, tanggal" autocomplete="off" style="flex:1;min-width:260px">
+  
+  
+  {# Langkah K196: keterangan bila daftar hanya berisi arsip atau hanya perkara aplikasi. #}
+  <span class="k217-ruas" id="k217_ruas" role="group" aria-label="Sumber laporan"><button type="button" data-a="app" aria-pressed="false">Aplikasi<span></span></button><button type="button" data-a="arsip" aria-pressed="false">Arsip<span></span></button><button type="button" data-a="semua" aria-pressed="false">Semua<span></span></button></span>
+</div>
+<div class="k218-info"><span id="cari_hasil" class="kecil"></span><span class="k218-saring" id="cari_saring"></span>{% if personel %}<span class="kecil">Hanya laporan personel {{ personel }} &middot; <a href="{{ url_for('daftar') }}">tampilkan semua</a></span>{% endif %}<span class="kecil k218-ptj">Klik laporan untuk melihat rincian &middot; klik dua kali atau Enter untuk membuka meja kerja</span></div>
+<script>
+/* Langkah K218: animasi singkat saat pilihan sumber atau urutan diganti. */
+(function(){
+  document.addEventListener('click',function(e){
+    if(!e.target.closest('#k217_ruas button,#tbl_perkara th[data-kol]'))return;
+    var t=document.getElementById('tbl_perkara'),b=t&&t.tBodies[0];
+    if(!b)return;
+    b.classList.remove('k218-ganti');void b.offsetWidth;b.classList.add('k218-ganti');
+  });
+})();
+</script>
+<div id="skel_daftar" class="skel" hidden aria-hidden="true"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+<div class="k217-dua"><div class="k217-kiri"><table id="tbl_perkara" class="daftar k217"><thead><tr><th data-kol="0">Perkara</th><th data-kol="1">Status</th><th data-kol="2">Unit</th><th data-kol="3">Penyidik</th><th data-kol="4">Pelapor</th><th data-kol="5">Terlapor</th><th data-kol="6">Tindak Pidana</th><th data-kol="7">Tanggal Laporan</th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr class="baris{% if r.arsip %} arsip{% endif %}"{% if loop.index > 200 %} hidden{% endif %} tabindex="0" data-href="{{ url_for('detail', p=r.path) }}" data-diubah="{{ r.diubah }}" title="{{ r.path }}">
+    <td data-u="{{ r.label }}"><a href="{{ url_for('detail', p=r.path) }}"><b>{% set lb = r.label|string %}{% set ada = lb[:7] == '[ARSIP]' %}{% if ada or r.arsip %}<i class="k217-tag">ARSIP</i>{% endif %}{{ lb[7:]|trim if ada else lb }}</b></a></td>
+    <td data-u="{{ r.status }}"><span class="st" data-st="{{ r.status }}">{{ 'belum disposisi' if r.status == 'masuk' else r.status }}</span>{% if r.tunjuk %} <a href="{{ url_for('detail', p=r.path, tunjuk=1) }}"><button type="button" class="kecil-tunjuk" title="Tunjuk penyidik pembantu">Tunjuk</button></a>{% endif %}</td>
+    <td data-u="{{ r.unit }}">{{ r.unit }}</td>
+    <td data-u="{{ r.pj_nama }}">{% if r.pj_nama %}{{ r.pj_nama }}{% else %}<span class="kecil">belum ditunjuk</span>{% endif %}</td>
+    <td data-u="{{ r.pelapor }}">{{ r.pelapor }}</td>
+    <td data-u="{{ r.terlapor }}">{{ r.terlapor }}</td><td data-u="{{ r.pidana }}">{{ r.pidana }}</td>
+    <td data-u="{{ r.tgl_iso }}">{{ r.tgl_tampil }}</td></tr>
+{% else %}<tr><td colspan="8">Tidak ada perkara.</td></tr>{% endfor %}
+</tbody></table>
+{# Langkah K196: hanya 200 baris yang digambar dulu supaya halaman cepat; cari dan urutkan tetap menjangkau semuanya. #}
+<div class="bar" id="lebih_bar" hidden><span class="kecil" id="lebih_ket"></span> <button type="button" id="lebih_tombol">Tampilkan 200 lagi</button> <button type="button" id="lebih_semua" class="k217-lebih">Tampilkan semua</button></div></div>
+<aside class="k217-rinci" id="k217_rinci" aria-live="polite"></aside></div>
+<script>
+/* Langkah K217: daftar dan panel rinci; pemilih Aplikasi / Arsip / Semua (awal: Aplikasi). */
+(function(){
+  var t=document.getElementById('tbl_perkara'),p=document.getElementById('k217_rinci'),rg=document.getElementById('k217_ruas');
+  if(!t||!p)return;
+  var tb=t.tBodies[0],kini=null,q=null,mode='app';
+  try{q=new URLSearchParams(location.search);}catch(e){q=null;}
+  var srv=q?q.get('arsip'):null;
+  if(srv!=='0'&&srv!=='1')srv=null;
+  var m=/k217=(app|arsip|semua)/.exec(location.hash||'');
+  if(srv==='1'){mode='arsip';}
+  else if(srv===null&&m){mode=m[1];}
+  else if(srv===null&&q){
+    ['status','unit','tanpa_penyidik','kanit','selesai','selra','pj','berjalan'].forEach(function(k){if(q.get(k))mode='semua';});
+  }
+  var rs=Array.prototype.slice.call(tb.querySelectorAll('tr.baris')),na=0;
+  rs.forEach(function(tr){if(tr.classList.contains('arsip'))na++;});
+  function ruas(){
+    if(!rg)return;
+    Array.prototype.forEach.call(rg.querySelectorAll('button[data-a]'),function(b){
+      var a=b.getAttribute('data-a'),s=b.querySelector('span');
+      b.setAttribute('aria-pressed',a===mode?'true':'false');
+      if(srv===null&&s)s.textContent=' \u00b7 '+(a==='app'?rs.length-na:(a==='arsip'?na:rs.length));
+    });
+  }
+  function teks(tr,i){var c=tr.cells[i];return c?(c.getAttribute('data-u')||'').trim():'';}
+  function butir(dl,nama,isi){
+    var a=document.createElement('dt'),b=document.createElement('dd');
+    a.textContent=nama;b.textContent=isi||'-';
+    dl.appendChild(a);dl.appendChild(b);
+  }
+  function tombol(wadah,href,tulisan,garis){
+    var a=document.createElement('a');
+    a.className='k217-tombol'+(garis?' k217-garis':'');
+    a.setAttribute('href',href);a.textContent=tulisan;
+    wadah.appendChild(a);
+  }
+  function pilih(tr){
+    if(tr===kini&&p.firstChild)return;
+    if(kini)kini.removeAttribute('aria-current');
+    kini=tr||null;
+    p.textContent='';
+    var w=document.createElement('div');
+    if(!tr){
+      w.className='kecil';w.textContent='Tidak ada laporan yang cocok.';
+      p.appendChild(w);return;
+    }
+    tr.setAttribute('aria-current','true');
+    var h=document.createElement('h2'),dl=document.createElement('dl'),ak=document.createElement('div');
+    var lb=teks(tr,0),ars=tr.classList.contains('arsip'),st=teks(tr,1),c7=tr.cells[7];
+    if(lb.slice(0,7)==='[ARSIP]'){lb=lb.slice(7).trim();ars=true;}
+    if(ars){var g=document.createElement('i');g.className='k217-tag';g.textContent='ARSIP';h.appendChild(g);}
+    h.appendChild(document.createTextNode(lb));
+    butir(dl,'Status',st==='masuk'?'belum disposisi':st);
+    butir(dl,'Unit',teks(tr,2));
+    butir(dl,'Penyidik',teks(tr,3)||'belum ditunjuk');
+    butir(dl,'Pelapor',teks(tr,4));
+    butir(dl,'Terlapor',teks(tr,5));
+    butir(dl,'Tindak pidana',teks(tr,6));
+    butir(dl,'Tanggal laporan',c7?(c7.textContent||'').trim():'');
+    ak.className='k217-aksi';
+    var hr=tr.getAttribute('data-href'),tj=tr.cells[1]?tr.cells[1].querySelector('a[href]'):null;
+    if(hr)tombol(ak,hr,'Buka meja kerja',false);
+    if(tj)tombol(ak,tj.getAttribute('href'),'Tunjuk penyidik pembantu',true);
+    w.appendChild(h);w.appendChild(dl);w.appendChild(ak);
+    p.appendChild(w);
+  }
+  window._k217Pilih=function(tr){if(tr)pilih(tr);};
+  window._k217Tolak=function(tr){
+    if(srv!==null||mode==='semua')return false;
+    var a=tr.classList.contains('arsip');
+    return mode==='app'?a:!a;
+  };
+  window._k217Usai=function(){
+    if(kini&&!kini.hidden)return;
+    pilih(tb.querySelector('tr.baris:not([hidden])'));
+  };
+  tb.addEventListener('focusin',function(e){var tr=e.target.closest('tr.baris');if(tr)pilih(tr);});
+  tb.addEventListener('keydown',function(e){
+    if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+    var x=e.target.closest('tr.baris');
+    if(!x)return;
+    do{x=(e.key==='ArrowDown')?x.nextElementSibling:x.previousElementSibling;}while(x&&(x.hidden||!x.classList.contains('baris')));
+    if(x){e.preventDefault();x.focus();}
+  });
+  tb.addEventListener('dblclick',function(e){
+    if(e.target.closest('a,button'))return;
+    var tr=e.target.closest('tr.baris'),h=tr?tr.getAttribute('data-href'):'';
+    if(h)location.href=h;
+  });
+  if(rg)rg.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-a]');
+    if(!b)return;
+    var a=b.getAttribute('data-a');
+    if(a===mode)return;
+    if(srv!==null){
+      q.delete('arsip');
+      var u=q.toString();
+      location.href=location.pathname+(u?'?'+u:'')+'#k217='+a;
+      return;
+    }
+    mode=a;
+    try{history.replaceState(null,'',location.pathname+location.search+'#k217='+a);}catch(err){}
+    ruas();
+    if(window._pilunSaring)window._pilunSaring();
+  });
+  ruas();
+})();
+</script>
+<script>
+(function(){
+  var t=document.getElementById('tbl_perkara'),sk=document.getElementById('skel_daftar');
+  if(!t)return;
+  var tb=t.tBodies[0],kini='d:d';
+  function nilai(tr,k){if(k==='d')return tr.getAttribute('data-diubah')||'';var c=tr.cells[+k];return c?(c.getAttribute('data-u')||''):'';}
+  function urut(v,simpan){
+    var k=v.split(':')[0],arah=v.split(':')[1]||'a';
+    var rs=Array.prototype.slice.call(tb.querySelectorAll('tr.baris'));
+    rs.sort(function(a,b){var x=nilai(a,k),y=nilai(b,k);
+      if(!x&&!y)return 0;if(!x)return 1;if(!y)return -1;
+      var c=x.localeCompare(y,'id',{numeric:true,sensitivity:'base'});return arah==='d'?-c:c;});
+    rs.forEach(function(r){tb.appendChild(r);});
+    t.querySelectorAll('th[data-kol]').forEach(function(h){
+      if(h.getAttribute('data-kol')===k)h.setAttribute('aria-sort',arah==='d'?'descending':'ascending');else h.removeAttribute('aria-sort');});
+    kini=v;if(window._pilunSaring)window._pilunSaring();
+    if(simpan){try{localStorage.setItem('pilun_urut_k173',v);}catch(e){}}
+  }
+  
+  t.querySelectorAll('th[data-kol]').forEach(function(h){h.addEventListener('click',function(){
+    var k=h.getAttribute('data-kol'),p=kini.split(':');
+    urut(p[0]!==k?k+':a':(p[1]==='a'?k+':d':'d:d'),true);});});
+  var awal='';try{awal=localStorage.getItem('pilun_urut_k173')||'';}catch(e){}
+  if(/^(d|[0-7]):[ad]$/.test(awal)&&awal!=='d:d')urut(awal,false);
+  function muat(){if(sk){sk.hidden=false;t.hidden=true;}}
+  function buka(tr){var h=tr&&tr.getAttribute('data-href');if(h){muat();location.href=h;}}
+  tb.addEventListener('click',function(e){
+    if(e.target.closest('a,button,input,select,label'))return;
+    if(String(window.getSelection()))return;
+    var tr217=e.target.closest('tr.baris');if(window._k217Pilih){window._k217Pilih(tr217);}else{buka(tr217);}});
+  tb.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.matches('tr.baris'))buka(e.target);});
+  document.querySelectorAll('.bar form').forEach(function(f){f.addEventListener('submit',muat);});
+  document.querySelectorAll('.bar a, #tbl_perkara a').forEach(function(a){a.addEventListener('click',function(e){if(!e.ctrlKey&&!e.shiftKey&&!e.metaKey)muat();});});
+  window.addEventListener('pageshow',function(){if(sk){sk.hidden=true;t.hidden=false;}});
+})();
+</script>
+<script>
+/* Langkah K173: cari di semua kolom + saringan dari alamat (status, unit, tanpa_penyidik). */
+(function(){
+  var t=document.getElementById('tbl_perkara'),c=document.getElementById('cari_laporan');
+  if(!t||!c)return;
+  var hasil=document.getElementById('cari_hasil'),ket=document.getElementById('cari_saring');
+  var rs=Array.prototype.slice.call(t.tBodies[0].querySelectorAll('tr.baris'));
+  var q=null;try{q=new URLSearchParams(location.search);}catch(e){q=null;}
+  function ambil(k){var v=q?q.get(k):null;return (v===null||v==='')?null:v;}
+  var fs=ambil('status'),fu=ambil('unit'),fp=(ambil('tanpa_penyidik')==='1');
+  function sel(tr,i){var x=tr.cells[i];return x?(x.getAttribute('data-u')||'').trim().toLowerCase():'';}
+  function sama(a,f){f=f.trim().toLowerCase();if(f==='(kosong)')f='';return a===f;}
+  function teks(tr){if(tr._cari===undefined)tr._cari=(tr.textContent||'').replace(/\s+/g,' ').toLowerCase();return tr._cari;}
+  var batas=200,lb=document.getElementById('lebih_bar'),lk=document.getElementById('lebih_ket');
+  function lebih(n){if(!lb)return;lb.hidden=!(n>batas);if(lk)lk.textContent=n>batas?('Menampilkan '+batas+' dari '+n+' laporan. Cari dan urutkan tetap menjangkau semuanya.'):'';}
+  function saring(){
+    var k=c.value.toLowerCase().split(/\s+/).filter(Boolean),n=0;
+    Array.prototype.forEach.call(t.tBodies[0].querySelectorAll('tr.baris'),function(tr){
+      var ok=!(window._k217Tolak&&window._k217Tolak(tr));
+      if(fs!==null&&!sama(sel(tr,1),fs))ok=false;
+      if(ok&&fu!==null&&!sama(sel(tr,2),fu))ok=false;
+      if(ok&&fp&&sel(tr,3)!=='')ok=false;
+      if(ok&&k.length){var s=teks(tr);ok=k.every(function(x){return s.indexOf(x)>=0;});}
+      if(ok)n++;tr.hidden=!ok||n>batas;
+    });
+    var ada=(fs!==null||fu!==null||fp||k.length>0);
+    hasil.textContent=n+' dari '+rs.length+' laporan';lebih(n);if(window._k217Usai)window._k217Usai();
+  }
+  function tampilSaring(){
+    ket.textContent='';
+    var b=[];
+    if(fs!==null)b.push('status: '+(fs.trim().toLowerCase()==='masuk'?'belum disposisi':fs)); /* Langkah K174 */
+    if(fu!==null)b.push('unit: '+fu);
+    if(fp)b.push('belum ada penyidik');
+    if(!b.length)return;
+    var s=document.createElement('span');s.className='kecil';s.textContent='Saringan: '+b.join('; ')+' ';
+    var x=document.createElement('button');x.type='button';x.textContent='Hapus saringan';
+    x.addEventListener('click',function(){
+      fs=null;fu=null;fp=false;
+      try{['status','unit','tanpa_penyidik'].forEach(function(k){q.delete(k);});
+        var u=q.toString();history.replaceState(null,'',location.pathname+(u?'?'+u:''));}catch(e){}
+      tampilSaring();saring();
+    });
+    ket.appendChild(s);ket.appendChild(x);
+  }
+  c.addEventListener('input',saring);
+  var l1=document.getElementById('lebih_tombol'),l2=document.getElementById('lebih_semua');
+  if(l1)l1.addEventListener('click',function(){batas+=200;saring();});
+  if(l2)l2.addEventListener('click',function(){batas=1e9;saring();});
+  window._pilunSaring=saring;
+  tampilSaring();saring();
+})();
+</script>
+{% if boleh_buat %}
+{% set f = f or {} %}
+{% set jd = f.get('jenis_dasar', 'LPM') %}
+<dialog id="dlg_baru" class="modal" aria-labelledby="jdl_baru">
+  <form method="post" action="{{ url_for('baru') }}">
+    <div class="modal-kepala">
+      <div>
+        <h2 id="jdl_baru">Perkara baru</h2>
+        <div class="kecil">Tahap awal: <b>belum disposisi</b>. Perkara langsung masuk ke unit; penyidik pembantu ditunjuk setelah tersimpan.</div>
+      </div>
+      <button type="button" class="tutup" data-tutup aria-label="Tutup">&times;</button>
+    </div>
+    <div class="modal-isi">
+      {% if salah_baru %}<div class="salah">{{ salah_baru }}</div>{% endif %}
+      {# Langkah K185: unit wajib sejak input. Kasat/KBO/pengelola memilih; Kanit/operator terkunci di unitnya. #}
+      {% if saya_pimpinan %}
+      <label class="lbl"><span>Unit <i>(perkara langsung masuk ke unit ini)</i> *</span>
+        <select name="unit" id="nb_unit">
+          <option value="">&mdash; pilih unit &mdash;</option>
+          {% for u in pilihan_unit %}<option value="{{ u }}" {% if u == f.get('unit','') %}selected{% endif %}>{{ u }}</option>{% endfor %}
+        </select></label>
+      {% else %}
+      <label class="lbl"><span>Unit <i>(unit Anda, tidak bisa diganti)</i></span>
+        <input value="{{ saya.unit }}" disabled></label>
+      {% endif %}
+      <div class="kolom2">
+        <label class="lbl"><span>Jenis Laporan</span>
+          <select name="jenis_dasar" id="nb_jenis">
+            <option value="LPM" {% if jd == 'LPM' %}selected{% endif %}>LPM &mdash; Laporan Pengaduan Masyarakat</option>
+            <option value="LP" {% if jd == 'LP' %}selected{% endif %}>LP &mdash; Laporan Polisi</option>
+            <option value="SPM" {% if jd == 'SPM' %}selected{% endif %}>SPM &mdash; Surat Pengaduan Masyarakat</option>
+          </select></label>
+        <label class="lbl" id="nb_kotak_lp"><span>Nomor Urut Laporan <i>(mis. 398)</i></span>
+          <input name="lp" id="nb_lp" placeholder="398" autocomplete="off" value="{{ f.get('lp', '') }}"></label>
+      </div>
+      <div class="kolom2">
+        <label class="lbl"><span id="nb_label_tgl">Tanggal Laporan</span>
+          <input type="date" name="tanggal_lp" id="nb_tgl" value="{{ f.get('tanggal_lp', '') }}"></label>
+        <label class="lbl"><span>Waktu Kejadian</span>
+          <input type="text" name="tanggal_kejadian" autocomplete="off" placeholder="contoh: 20 Oktober 2026, atau sekitar bulan Oktober 2026" value="{{ f.get('tanggal_kejadian', '') }}"></label>
+      </div>
+      {# Langkah K145: Tindak Pidana / Pasal / Isi-Uraian Pasal jadi saling tersinkron.
+         Daftar rujukannya dari config\tindak_pidana.json. Isian bebas tetap disediakan ("lain") untuk
+         perkara di luar daftar, supaya penyidik tidak pernah terhalang. #}
+      <div class="kolom2">
+        <label class="lbl"><span>Tindak Pidana</span>
+          <select name="jenis_pidana" id="nb_pidana">
+            <option value="">(belum dipilih)</option>
+            {% for pi, ps in pilihan_pidana %}<option value="{{ pi }}" {% if pi == f.get('jenis_pidana','') %}selected{% endif %}>{{ pi }}</option>{% endfor %}
+            <option value="__lain__" {% if f.get('jenis_pidana') and f.get('jenis_pidana') not in pilihan_nama %}selected{% endif %}>&mdash; lain, tulis sendiri &mdash;</option>
+          </select>
+          <input name="jenis_pidana_lain" id="nb_pidana_lain" placeholder="tulis tindak pidana" autocomplete="off" value="{{ f.get('jenis_pidana','') if f.get('jenis_pidana') and f.get('jenis_pidana') not in pilihan_nama else '' }}"{% if not (f.get('jenis_pidana') and f.get('jenis_pidana') not in pilihan_nama) %} hidden{% endif %}></label>
+        <label class="lbl"><span>Pasal</span>
+          <select name="pasal" id="nb_pasal">
+            <option value="">(belum dipilih)</option>
+            {% for pi, ps in pilihan_pidana %}<optgroup label="{{ pi }}" data-pidana="{{ pi }}">
+              {% for pa, ur in ps %}<option value="{{ pa }}" data-uraian="{{ ur }}" {% if pa == f.get('pasal','') %}selected{% endif %}>{{ pa }}</option>{% endfor %}
+            </optgroup>{% endfor %}
+            <option value="__lain__" {% if f.get('pasal') and f.get('pasal') not in semua_pasal %}selected{% endif %}>&mdash; lain, tulis sendiri &mdash;</option>
+          </select>
+          <input name="pasal_lain" id="nb_pasal_lain" placeholder="mis. Pasal 378 KUHP" autocomplete="off" value="{{ f.get('pasal','') if f.get('pasal') and f.get('pasal') not in semua_pasal else '' }}"{% if not (f.get('pasal') and f.get('pasal') not in semua_pasal) %} hidden{% endif %}></label>
+      </div>
+      <label class="lbl"><span>Isi/Uraian Pasal <i>(terisi sendiri saat Pasal dipilih)</i></span>
+        <textarea name="uraian_pidana" id="nb_uraian" rows="2">{{ f.get('uraian_pidana', '') }}</textarea></label>
+      <div class="kolom2">
+        <label class="lbl"><span>Sapaan Pelapor</span>
+          <select name="pelapor_sapaan">
+            {% set sp = f.get('pelapor_sapaan', '') %}
+            <option value="">(belum dipilih)</option>
+            <option value="Sdr." {% if sp == 'Sdr.' %}selected{% endif %}>Sdr.</option>
+            <option value="Sdri." {% if sp == 'Sdri.' %}selected{% endif %}>Sdri.</option>
+          </select></label>
+        <label class="lbl"><span id="nb_label_pelapor">Pelapor</span>
+          <input name="pelapor_nama" id="nb_pelapor" autocomplete="off" value="{{ f.get('pelapor_nama', '') }}"></label>
+      </div>
+      <label class="lbl"><span>Terlapor</span>
+        <input name="terlapor_nama" placeholder="boleh kosong" autocomplete="off" value="{{ f.get('terlapor_nama', '') }}"></label>
+      <label class="lbl"><span>Alamat Pelapor</span>
+        <textarea name="pelapor_alamat" rows="2">{{ f.get('pelapor_alamat', '') }}</textarea></label>
+      <label class="lbl"><span>TKP <i>(tanpa &quot;Kab. Malang&quot;)</i></span>
+        <input name="tempat_kejadian" autocomplete="off" value="{{ f.get('tempat_kejadian', '') }}"></label>
+      {# Langkah K145: centang mati "Catat di Buku Register" DIHAPUS dari tampilan.
+         Fitur buku register belum ada; menampilkan centang yang tidak bisa dipakai hanya membingungkan.
+         Kalau nanti buku register dibuat, centangnya ditambahkan lagi di sini. #}
+      {# Langkah K266 (25 Nov 2026): toggle tulis ke spreadsheet. Awal mati; hanya LPM/SPM; peran diperiksa di ui.py (K265). #}
+      <style>
+      .k266-tg{position:relative;display:flex;gap:12px;align-items:center;margin:14px 0 4px;padding:12px 14px;border:2px solid #c9a227;border-radius:10px;background:#fdf8e6;cursor:pointer}
+      .k266-tg input{position:absolute;opacity:0;width:1px;height:1px}
+      .k266-rel{flex:none;width:46px;height:26px;border-radius:999px;background:#b8c0cc;position:relative;transition:background .15s}
+      .k266-rel::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+      .k266-tg input:checked+.k266-rel{background:#1d6b3a}
+      .k266-tg input:checked+.k266-rel::after{left:23px}
+      .k266-tg input:focus-visible+.k266-rel{outline:2px solid #12305c;outline-offset:2px}
+      .k266-st{flex:none;min-width:52px;font-weight:700;color:#5b6678}
+      .k266-st::after{content:"MATI"}
+      .k266-tg input:checked~.k266-st{color:#1d6b3a}
+      .k266-tg input:checked~.k266-st::after{content:"NYALA"}
+      .k266-tx small{display:block;color:#5b6678;margin-top:2px}
+      </style>
+      <label class="k266-tg" id="nb_kotak_sheet">
+        <input type="checkbox" name="tulis_sheet" id="nb_sheet" value="1" {% if f.get('tulis_sheet') == '1' %}checked{% endif %}>
+        <span class="k266-rel"></span><span class="k266-st"></span>
+        <span class="k266-tx"><b>Tulis juga ke spreadsheet DATA SELRA LPM</b>
+          <small>Nyala: perkara masuk antrean halaman Sinkron Spreadsheet dan ditulis ke tab unitnya oleh pengelola. Mati: hanya tersimpan di PILUN.</small></span>
+      </label>
+      <script>
+      (function(){
+        var j=document.getElementById('nb_jenis'),k=document.getElementById('nb_kotak_sheet'),c=document.getElementById('nb_sheet');
+        if(!j||!k||!c)return;
+        function atur(){var lp=j.value==='LP';k.style.display=lp?'none':'';if(lp)c.checked=false;}
+        j.addEventListener('change',atur);atur();
+      })();
+      </script>
+    </div>
+    <div class="modal-kaki">
+      <button type="button" data-tutup>Batal</button>
+      <button type="submit" class="utama">Simpan perkara</button>
+    </div>
+  </form>
+</dialog>
+<script>
+(function(){
+  var d=document.getElementById('dlg_baru'),b=document.getElementById('buka_baru'),jd=document.getElementById('nb_jenis');
+  function el(i){return document.getElementById(i);}
+  b.addEventListener('click',function(){d.showModal();});
+  d.querySelectorAll('[data-tutup]').forEach(function(x){x.addEventListener('click',function(){d.close();});});
+  function jenis(){var spm=(jd.value==='SPM');
+    el('nb_kotak_lp').hidden=spm;
+    el('nb_lp').required=!spm;
+    el('nb_tgl').required=spm;
+    el('nb_pelapor').required=spm;
+    el('nb_label_tgl').textContent=spm?'Tanggal Surat Pengaduan *':'Tanggal Laporan';
+    el('nb_label_pelapor').textContent=spm?'Pelapor / Pengadu *':'Pelapor';}
+  jd.addEventListener('change',jenis);jenis();
+
+  {# Langkah K145: Tindak Pidana -> Pasal -> Isi/Uraian Pasal saling mengisi.
+     Memilih Tindak Pidana menyaring pilihan Pasal. Memilih Pasal mengisi Uraian (kalau rujukannya ada isinya).
+     Ada pilihan "lain, tulis sendiri" supaya penyidik tidak pernah terhalang. #}
+  var cp=el('nb_pidana'), cps=el('nb_pasal'), ur=el('nb_uraian');
+  var pl=el('nb_pidana_lain'), pls=el('nb_pasal_lain');
+  function saringPasal(){
+    var pi=cp.value, ada=false;
+    Array.prototype.forEach.call(cps.querySelectorAll('optgroup'),function(g){
+      var cocok=(pi===''||pi==='__lain__')?true:(g.getAttribute('data-pidana')===pi);
+      g.hidden=!cocok; g.disabled=!cocok;
+      Array.prototype.forEach.call(g.querySelectorAll('option'),function(o){o.hidden=!cocok;o.disabled=!cocok;});
+      if(cocok&&g.querySelectorAll('option').length)ada=true;
+    });
+    var pilih=cps.value;
+    if(pilih!=='__lain__'){
+      var o=cps.querySelector('option[value="'+CSS.escape(pilih)+'"]');
+      if(pilih&&(!o||o.disabled))cps.value='';
+    }
+    // kalau tindak pidana yang dipilih hanya punya satu pasal, langsung pilih
+    if(pi&&pi!=='__lain__'){
+      var calon=[];
+      Array.prototype.forEach.call(cps.querySelectorAll('optgroup'),function(g){
+        if(g.getAttribute('data-pidana')===pi)
+          Array.prototype.forEach.call(g.querySelectorAll('option'),function(o){calon.push(o);});
+      });
+      if(calon.length===1&&!cps.value){cps.value=calon[0].value;}
+    }
+    pl.hidden=(pi!=='__lain__');
+    if(pi!=='__lain__')pl.value='';
+    return ada;
+  }
+  {# Langkah K166: kalau SALAH SATU (Tindak Pidana atau Pasal) dipilih "lain, tulis sendiri",
+     KETIGANYA jadi tulis sendiri. Memilih Pasal dari daftar juga mengisi Tindak Pidananya. #}
+  function rapi(v){return String(v||'').replace(/\r\n?/g,'\n').trim();}
+  function dariRujukan(v){
+    v=rapi(v); if(!v)return false;
+    return Array.prototype.some.call(cps.querySelectorAll('option[data-uraian]'),function(o){
+      return rapi(o.getAttribute('data-uraian'))===v;});
+  }
+  function isiUraian(){
+    var lain=(cps.value==='__lain__');
+    pls.hidden=!lain;
+    if(!lain)pls.value='';
+    if(lain||!cps.value)return;
+    var o=cps.options[cps.selectedIndex];
+    var u=o?o.getAttribute('data-uraian'):'';
+    if(u){ur.value=u;}
+    else if(dariRujukan(ur.value)){ur.value='';}
+  }
+  function semuaLain(){
+    cp.value='__lain__'; cps.value='__lain__';
+    saringPasal(); isiUraian();
+    if(dariRujukan(ur.value))ur.value='';
+  }
+  cp.addEventListener('change',function(){
+    if(cp.value==='__lain__'){semuaLain();pl.focus();return;}
+    if(cps.value==='__lain__')cps.value='';
+    saringPasal();isiUraian();
+  });
+  cps.addEventListener('change',function(){
+    if(cps.value==='__lain__'){semuaLain();pl.focus();return;}
+    var o=cps.options[cps.selectedIndex], g=o?o.parentNode:null;
+    var pi=(g&&g.getAttribute)?g.getAttribute('data-pidana'):null;
+    if(cps.value&&pi&&(cp.value===''||cp.value==='__lain__')){cp.value=pi;saringPasal();}
+    isiUraian();
+  });
+  if((cp.value==='__lain__'&&cps.value==='')||(cps.value==='__lain__'&&cp.value==='')){semuaLain();}
+  else{saringPasal();isiUraian();}
+  {% if buka_baru or request.args.get('baru') %}d.showModal();{% endif %}
+})();
+</script>
+{% endif %}
+{% endblock %}

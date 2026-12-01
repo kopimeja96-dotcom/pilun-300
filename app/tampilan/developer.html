@@ -1,0 +1,50 @@
+{% extends "kerangka.html" %}
+{% block judul %}PILUN &mdash; Developer{% endblock %}
+{% block isi %}
+{# Langkah K231: Status Sistem bergaya Biru Dinas dan Emas. Gaya ada di static/pilun.css (.k231-*). #}
+<div class="k231">
+<div class="kepala-hal">
+  <div>
+    <div class="k231-atas">Developer</div>
+    <h1 class="k211-judul">Status <em>Sistem</em></h1>
+    <div class="sub">Hanya untuk pengelola (pengembang) &middot; {{ waktu }}</div>
+  </div>
+  <div class="k231-aksi">
+    <a class="k231-tb" href="{{ url_for('dashboard') }}">Buka dashboard</a>
+    <form method="post" action="{{ url_for('segarkan') }}"><button type="submit" class="k231-utama">Bangun ulang indeks</button></form>
+  </div>
+</div>
+{% if pesan %}<div class="pesan">{{ pesan }}</div>{% endif %}
+{% if salah %}<div class="salah">{{ salah }}</div>{% endif %}
+
+<div class="k231-ubin">
+  <div class="k231-u{% if not info.port_hidup %} k231-buruk{% endif %}"><div class="k231-nm"><span class="k231-titik"></span>Port 5000</div><div class="k231-nilai">{% if info.port_hidup %}Menjawab{% else %}Tidak menjawab{% endif %}</div><div class="k231-kc">layanan PILUN</div></div>
+  <div class="k231-u{% if not info.kunci_ada %} k231-buruk{% endif %}"><div class="k231-nm"><span class="k231-titik"></span>Kunci sesi</div><div class="k231-nilai">{% if info.kunci_ada %}Ada{% else %}Belum ada{% endif %}</div><div class="k231-kc">berkas kunci lokal</div></div>
+  <div class="k231-u{% if info.konflik %} k231-buruk{% endif %}"><div class="k231-nm"><span class="k231-titik"></span>File konflik Drive</div><div class="k231-nilai">{% if info.konflik %}{{ info.konflik|length }} berkas{% else %}Tidak ada{% endif %}</div><div class="k231-kc">di folder perkara</div></div>
+  <div class="k231-u k231-netral"><div class="k231-nm"><span class="k231-titik"></span>Langganan</div><div class="k231-nilai">{{ info.langganan_aktif }} aktif</div><div class="k231-kc">{{ info.langganan_minta }} permintaan</div></div>
+</div>
+
+{% if info.konflik %}<div class="k231-kabar"><b>Berkas konflik:</b> {{ info.konflik[:6]|join(', ') }}</div>{% endif %}
+
+<div class="k231-dua">
+  <div class="k231-kartu">
+    <h2>Data</h2>
+    <dl>
+      <div class="k231-brs"><dt>Indeks lokal</dt><dd>{{ info.jumlah_indeks }} perkara <small>{% if info.arsip_hitung %}(termasuk {{ info.jumlah_arsip }} arsip) &middot; {% endif %}{{ info.ukuran_db }}</small></dd></div>
+      {# Langkah K196: arsip data lama ditampilkan terpisah; tombolnya menentukan ikut dihitung atau tidak. #}
+      <div class="k231-brs"><dt>Arsip data lama</dt><dd>{{ info.jumlah_arsip }} laporan{% if arsip_tombol is defined %}{{ arsip_tombol() }}{% endif %}</dd></div>
+      <div class="k231-brs"><dt>File perkara di Drive</dt><dd>{{ info.jumlah_file }} perkara</dd></div>
+    </dl>
+  </div>
+  <div class="k231-kartu">
+    <h2>Lingkungan</h2>
+    <dl>
+      <div class="k231-brs"><dt>Python</dt><dd>{{ info.python }}</dd></div>
+      <div class="k231-brs"><dt>Folder program</dt><dd class="k231-mono">{{ info.program }}</dd></div>
+      <div class="k231-brs"><dt>Folder perkara</dt><dd class="k231-mono">{{ info.perkara_dir }}</dd></div>
+    </dl>
+  </div>
+</div>
+</div>
+{# Langkah K170/K171: langganan dan personel ada di Aktivasi Akun (/developer/akun/); Tindak Pidana ada di menu sisi kiri. #}
+{% endblock %}

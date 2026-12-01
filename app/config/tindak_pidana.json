@@ -1,0 +1,81 @@
+{
+  "_catatan": [
+    "Langkah K145 - daftar rujukan Tindak Pidana yang tersinkron dengan Pasal dan Isi/Uraian Pasal.",
+    "Bentuk satu baris = satu pasal. Satu tindak pidana boleh punya beberapa baris (beberapa pasal).",
+    "Contoh: 'Penipuan' punya Pasal 378 KUHP dan Pasal 45A UU ITE.",
+    "'uraian' adalah isi/uraian pasal yang akan terisi OTOMATIS di form perkara baru saat pasalnya dipilih.",
+    "Kalau 'uraian' dibiarkan kosong, isian uraian tetap kosong dan diisi manual oleh penyidik.",
+    "PENTING: uraian pasal sengaja TIDAK diisi oleh pembuat program supaya tidak ada salah kutip rumusan pasal.",
+    "Isi 'uraian' dari spreadsheet database lama / rujukan resmi unit, lalu simpan berkas ini.",
+    "Berkas ini ada di config LOKAL (E:\\PILUN\\config). Kalau nanti mau dipakai bersama lewat Drive,",
+    "salin ke folder config di Drive dan pengaturan.py akan memakainya lebih dulu."
+  ],
+  "daftar": [
+    {
+      "pidana": "penipuan/perbuatan curang",
+      "pasal": "Pasal 492 Undang-Undang Nomor 1 Tahun 2023 tentang Kitab Undang-Undang Hukum Pidana",
+      "uraian": "Setiap orang yang dengan maksud menguntungkan diri sendiri atau orang lain secara melawan hukum dengan memakai nama palsu atau kedudukan palsu, menggunakan tipu muslihat atau rangkaian kata bohong, menggerakkan orang supaya menyerahkan suatu barang, memberi utang, membuat pengakuan utang, atau menghapus piutang sebagaimana dimaksud dalam pasal 492 Undang -Undang Nomor 1 tahun 2023 tentang Kitab Undang-Undang Hukum Pidana"
+    },
+    {
+      "pidana": "penggelapan",
+      "pasal": "Pasal 486 Undang-Undang Nomor 1 Tahun 2023 tentang Kitab Undang-Undang Hukum Pidana",
+      "uraian": "Setiap orang yang secara melawan hukum memiliki suatu barang yang sebagian atau seluruhnya milik orang lain, yang ada dalam kekuasaannya bukan karena tindak pidana sebagaimana dimaksud dalam pasal 486 Undang-Undang Nomor 1 tahun 2023 tentang Kitab Undang-Undang Hukum Pidana"
+    },
+    {
+      "pidana": "penipuan dan/atau penggelapan",
+      "pasal": "Pasal 492 dan/atau Pasal 486 Undang-Undang Nomor 1 Tahun 2023 tentang Kitab Undang-Undang Hukum Pidana",
+      "uraian": "Setiap orang yang dengan maksud menguntungkan diri sendiri atau orang lain secara melawan hukum dengan memakai nama palsu atau kedudukan palsu, menggunakan tipu muslihat atau rangkaian kata bohong, menggerakkan orang supaya menyerahkan suatu barang, memberi utang, membuat pengakuan utang, atau menghapus piutang dan/atau Setiap orang yang secara melawan hukum memiliki suatu barang yang sebagian atau seluruhnya milik orang lain, yang ada dalam kekuasaannya bukan karena tindak pidana sebagaimana dimaksud dalam pasal 492 Undang -Undang Nomor 1 tahun 2023 tentang Kitab Undang-Undang Hukum Pidana dan/atau pasal 486 Undang -Undang Nomor 1 tahun 2023 tentang Kitab Undang-Undang Hukum Pidana"
+    },
+    {
+      "pidana": "pencurian",
+      "pasal": "Pasal 476 Undang-Undang Nomor 1 Tahun 2023 tentang Kitab Undang-Undang Hukum Pidana",
+      "uraian": "Setiap orang yang mengambil barang sebagian atau seluruhnya milik orang lain dengan maksud memilikinya secara melawan hukum sebagaimana dimaksud dalam pasal 476 Undang -Undang Nomor 1 tahun 2023 tentang Kitab Undang-Undang Hukum Pidana"
+    },
+    {
+      "pidana": "Pengaianayaan",
+      "pasal": "Pasal 466 ayat (1) Undang-Undang Nomor 1 Tahun 2023 tentang Kitab Undang-Undang Hukum Pidana",
+      "uraian": "Setiap orang yang melakukan penganiayaan sebagaimana dimaksud dalam pasal 466 ayat (1) Undang -Undang Nomor 1 tahun 2023 tentang Kitab Undang-Undang Hukum Pidana"
+    },
+    {
+      "pidana": "perusakan dan penghancuran barang",
+      "pasal": "Pasal 521 ayat (1) Undang-Undang Nomor 1 Tahun 2023 tentang Kitab Undang-Undang Hukum Pidana",
+      "uraian": "Setiap orang yang secara melawan hukum merusak, menghancurkan, membuat tidak bisa dipakai, atau menghilangkan barang yang Gedung atau seluruhnya milik orang lain sebagaimana dimaksud dalam pasal 521 ayat (1) Undang -Undang Nomor 1 tahun 2023 tentang Kitab Undang-Undang Hukum Pidana"
+    },
+    {
+      "pidana": "pengeroyokan orang/barang",
+      "pasal": "Pasal 262 ayat (1) Undang-Undang Nomor 1 Tahun 2023 tentang Kitab Undang-Undang Hukum Pidana",
+      "uraian": "Setiap orang yang dengan terang-terangan atau di muka umum dan dengan tenaga bersama melakukan kekerasan terhadap orang atau barang sebagaimana dimaksud dalam pasal 262 ayat (1) Undang -Undang Nomor 1 tahun 2023 tentang Kitab Undang-Undang Hukum Pidana"
+    },
+    {
+      "pidana": "pengeroyokan orang/barang yang mengakibatkan luka atau hancurnya barang",
+      "pasal": "Pasal 262 ayat (2) Undang-Undang Nomor 1 Tahun 2023 tentang Kitab Undang-Undang Hukum Pidana",
+      "uraian": "Setiap orang yang dengan terang-terangan atau di muka umum dan dengan tenaga bersama melakukan kekerasan terhadap orang atau barang yang mengakibatkan hancurnya barang atau mengakibatkan luka sebagaimana dimaksud dalam pasal 262 ayat (2) Undang -Undang Nomor 1 tahun 2023 tentang Kitab Undang-Undang Hukum Pidana"
+    },
+    {
+      "pidana": "penipuan online",
+      "pasal": "Pasal 45A ayat (1) jo Pasal 28 ayat (1) Undang-Undang Nomor 1 Tahun 2024 tentang Perubahan Kedua Atas Undang-Undang Nomor 11 Tahun 2008 tentang Informasi dan Transaksi Elektronik",
+      "uraian": "Setiap orang yang dengan sengaja mendistribusikan dan/atau mentransmisikan Informasi Elektronik dan/atau Dokumen Elektronik yang berisi pemberitahuan bohong atau informasi menyesatkan yang mengakibatkan kerugian materiel bagi konsumen dalam Transaksi Elektronik sebagaimana dimaksud dalam pasal 45A ayat (1) jo pasal 28 ayat (1) Undang-Undang Nomor 1 tahun 2024 tentang Perubahan Kedua Atas Undang-Undang Nomor 11 tahun 2008 tentang Informasi dan Transaksi Elektronik"
+    },
+    {
+      "pidana": "pencemaran nama baik melalui ITE",
+      "pasal": "Pasal 45 ayat (4) jo Pasal 27A Undang-Undang Nomor 1 Tahun 2024 tentang Perubahan Kedua Atas Undang-Undang Nomor 11 Tahun 2008 tentang Informasi dan Transaksi Elektronik",
+      "uraian": "Setiap orang yang dengan sengaja menyerang kehormatan atau nama baik orang lain dengan cara menuduhkan suatu hal, dengan maksud supaya ha1 tersebut diketahui umum dalam bentuk Informasi Elektronik dan/ atau Dokumen Elektronik yang dilakukan melalui Sistem Elektronik sebagaimana dimaksud dalam pasal 45 ayat (4) jo pasal 27A Undang-Undang Nomor 1 tahun 2024 tentang Perubahan Kedua Atas Undang-Undang Nomor 11 tahun 2008 tentang Informasi dan Transaksi Elektronik"
+    },
+    {
+      "pidana": "pemalsuan surat",
+      "pasal": "Pasal 391 ayat (1) dan atau Pasal 391 ayat (2) Undang-Undang Nomor 1 Tahun 2023 tentang Kitab Undang-Undang Hukum Pidana",
+      "uraian": "Setiap orang yang membuat secara tidak benar atau memalsu surat yang menimbulkan suatu hak, perikatan atau pembebasan utang, atau diperuntukkan sebagai bukti dari suatu hal, dengan maksud untuk menggunakan atau meminta orang lain menggunakan seolah-olah isinya benar dan tidak palsu, jika penggunaan surat tersebut dapat menimbulkan kerugian dan/atau Setiap orang yang menggunakan surat yang isinya tidak benar atau yang dipalsu sebagaimana dimaksud dalam pasal 391 ayat (1) Undang -Undang Nomor 1 tahun 2023 tentang Kitab Undang-Undang Hukum Pidana dan atau pasal 391 ayat (2) Undang -Undang Nomor 1 tahun 2023 tentang Kitab Undang-Undang Hukum Pidana"
+    },
+    {
+      "pidana": "jaminan fidusia",
+      "pasal": "Pasal 35 Undang-Undang Nomor 42 Tahun 1999",
+      "uraian": ""
+    },
+    {
+      "pidana": "percobaan",
+      "pasal": "percobaan",
+      "uraian": "percobaan"
+    }
+  ],
+  "_impor_k161": "diimpor 2026-11-22 11:55 dari berkas Excel pasal, 12 baris"
+}

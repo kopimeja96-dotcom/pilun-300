@@ -1,0 +1,27 @@
+{# Langkah GR: isi panel samping Edit Data #}
+<form method="post" action="{{ url_for('simpan') }}" id="form_edit" class="panel-form">
+  <input type="hidden" name="sidik" value="{{ sidik }}"><input type="hidden" name="p" value="{{ p }}">
+  <div class="panel-kepala">
+    <div><h2 id="jdl_edit">Edit data perkara</h2><div class="kecil">{{ label }}</div></div>
+    <button type="button" class="tutup" data-tutup-panel aria-label="Tutup">&times;</button>
+  </div>
+  <div class="panel-isi">
+    <div class="kecil">Perkara terkunci untuk Anda selama panel ini terbuka (maks. {{ menit }} menit). Bagian {{ terlindung|join(', ') }} dan isian bertingkat tidak diubah di sini. File lama dicadangkan otomatis sebelum disimpan.</div>
+    {% for sec, d in bagian %}
+    <details class="grup-edit" open><summary>{{ sec|replace('_', ' ')|capitalize }}</summary>
+      {% for k, v in d.items() %}
+      {% if v is string or v is number or v is none %}
+      <label class="isian"><span>{{ k|replace('_', ' ') }}</span>
+        {% if sec == 'tim' %}<select class="isi" name="{{ sec }}__{{ k }}"><option value="">(belum dipilih)</option>{% if v and (v|orang) == (v|string) %}<option value="{{ v }}" selected>{{ v }} (isi sekarang)</option>{% endif %}{% for u, grup in pilihan_personel() %}<optgroup label="{{ u }}">{% for i, nm in grup %}<option value="{{ i }}"{% if i == (v|string) %} selected{% endif %}>{{ i|orang }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+        {% elif v is string and v.splitlines()|length > 1 %}<textarea class="isi" name="{{ sec }}__{{ k }}" rows="{{ v.splitlines()|length + 1 }}">{{ v }}</textarea>
+        {% else %}<input class="isi" type="{{ 'date' if k == 'tanggal_panggilan_tsk' else 'text' }}" name="{{ sec }}__{{ k }}" value="{{ '' if v is none else v }}">{% endif %}
+      </label>
+      {% else %}<div class="isian"><span>{{ k|replace('_', ' ') }}</span><span class="kecil">(bertingkat, tidak diedit di sini)</span></div>
+      {% endif %}
+      {% else %}<div class="kecil">Belum ada isian.</div>
+      {% endfor %}
+    </details>
+    {% endfor %}
+  </div>
+  <div class="panel-kaki"><button type="button" data-tutup-panel>Batal</button><button type="submit" class="utama">Simpan</button></div>
+</form>

@@ -1,0 +1,203 @@
+[
+  {
+    "id": "sp_lidik",
+    "nama": "SP Lidik - SP Gas Lidik",
+    "template": "SP LIDIK, SP GAS LIDIK.docx",
+    "tahap": "01 Lidik",
+    "nomor": {
+      "no_sp_lidik": "sp_lidik",
+      "no_sp_gas_lidik": "sp_gas_lidik"
+    },
+    "tanggal_simpan": "sp_lidik"
+  },
+  {
+    "id": "undangan",
+    "nama": "Undangan",
+    "template": "UNDANGAN.docx",
+    "tahap": "01 Lidik",
+    "nomor": {
+      "no_surat": "undangan"
+    },
+    "berulang": true,
+    "label": "pihak_nama"
+  },
+  {
+    "id": "sp2hp",
+    "nama": "SP2HP",
+    "template": "SP2HP.docx",
+    "tahap": "01 Lidik",
+    "nomor": {
+      "no_surat": "sp2hp"
+    },
+    "berulang": true,
+    "nama_tanggal": true
+  },
+  {
+    "id": "sp_sidik",
+    "nama": "SP Sidik - SP Gas Sidik - SPDP",
+    "template": "SP SIDIK, SP GAS SIDIK, SPDP TERLAPOR.docx",
+    "tahap": "02 Sidik",
+    "nomor": {
+      "no_sp_sidik": "sp_sidik",
+      "no_sp_gas": "sp_gas",
+      "no_spdp": "spdp"
+    },
+    "tanggal_simpan": "sp_sidik"
+  },
+  {
+    "id": "panggilan",
+    "label": "saksi_nama",
+    "tanggal_simpan": "spgl",
+    "nama": "Surat Panggilan Saksi",
+    "template": "SURAT PANGGILAN SAKSI.docx",
+    "tahap": "02 Sidik",
+    "nomor": {
+      "no_spgl": "spgl"
+    },
+    "berulang": true,
+    "butuh": [
+      "sp_sidik"
+    ]
+  },
+  {
+    "id": "sp_sita",
+    "nama": "SP Sita",
+    "template": "SP. SITA.docx",
+    "tahap": "02 Sidik",
+    "nomor": {
+      "no_sp_sita": "sp_sita"
+    },
+    "tanggal_simpan": "sp_sita",
+    "butuh": [
+      "sp_sidik"
+    ]
+  },
+  {
+    "id": "ba_sita",
+    "nama": "BA Penyitaan",
+    "template": "BA PENYITAAN.docx",
+    "tahap": "02 Sidik",
+    "butuh": [
+      "sp_sita"
+    ]
+  },
+  {
+    "id": "stp",
+    "tanggal_simpan": "stp",
+    "nama": "STP",
+    "template": "STP.docx",
+    "tahap": "02 Sidik",
+    "nomor": {
+      "no_stp": "stp"
+    },
+    "butuh": [
+      "sp_sita"
+    ]
+  },
+  {
+    "id": "persetujuan_sita",
+    "nama": "Permintaan Persetujuan Sita",
+    "template": "PERMINTAAN PERSETUJUAN SITA.docx",
+    "tahap": "02 Sidik",
+    "nomor": {
+      "no_surat": "persetujuan_sita"
+    },
+    "butuh": [
+      "sp_sita"
+    ]
+  },
+  {
+    "id": "tap_tsk",
+    "nama": "Penetapan Tersangka",
+    "template": "PENETAPAN TERSANGKA.docx",
+    "tahap": "03 Tersangka",
+    "nomor": {
+      "no_tap_tsk": "tap_tsk"
+    },
+    "tanggal_simpan": "tap_tsk",
+    "butuh": [
+      "sp_sidik"
+    ]
+  },
+  {
+    "id": "pemb_tap_tsk",
+    "nama": "Pemberitahuan Tap Tsk",
+    "template": "PEMBERITAHUAN TAP TSK.docx",
+    "tahap": "03 Tersangka",
+    "nomor": {
+      "no_surat": "pemb_tap_tsk"
+    },
+    "butuh": [
+      "tap_tsk",
+      "spdp"
+    ]
+  },
+  {
+    "id": "sp_kap",
+    "nama": "SP Kap",
+    "template": "SP KAP.docx",
+    "tahap": "03 Tersangka",
+    "nomor": {
+      "no_sp_kap": "sp_kap"
+    },
+    "tanggal_simpan": "sp_kap",
+    "butuh": [
+      "sp_sidik"
+    ]
+  },
+  {
+    "id": "ba_kap",
+    "nama": "BA Penangkapan",
+    "template": "BA PENANGKAPAN.docx",
+    "tahap": "03 Tersangka",
+    "butuh": [
+      "sp_kap"
+    ]
+  },
+  {
+    "id": "pemb_kap",
+    "nama": "Pemberitahuan Kap",
+    "template": "PEMBERITAHUAN KAP.docx",
+    "tahap": "03 Tersangka",
+    "nomor": {
+      "no_surat": "pemb_kap"
+    },
+    "butuh": [
+      "sp_kap"
+    ]
+  },
+  {
+    "id": "sp_han",
+    "nama": "SP Han",
+    "template": "SP. HAN.docx",
+    "tahap": "03 Tersangka",
+    "nomor": {
+      "no_sp_han": "sp_han"
+    },
+    "tanggal_simpan": "sp_han",
+    "butuh": [
+      "sp_kap"
+    ]
+  },
+  {
+    "id": "ba_han",
+    "nama": "BA Penahanan",
+    "template": "BA PENAHANAN.docx",
+    "tahap": "03 Tersangka",
+    "butuh": [
+      "sp_han"
+    ]
+  },
+  {
+    "id": "pemb_han",
+    "nama": "Pemberitahuan Han",
+    "template": "PEMBERITAHUAN HAN.docx",
+    "tahap": "03 Tersangka",
+    "nomor": {
+      "no_surat": "pemb_han"
+    },
+    "butuh": [
+      "sp_han"
+    ]
+  }
+]

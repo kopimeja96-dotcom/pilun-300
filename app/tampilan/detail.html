@@ -1,0 +1,497 @@
+{% extends "kerangka.html" %}
+{% block judul %}PILUN &mdash; {{ label }}{% endblock %}
+{% block isi %}
+{# Langkah K4: pop-up konfirmasi bersama, pengganti kotak bawaan browser #}
+<dialog id="dlg_tanya" class="modal" aria-labelledby="jdl_tanya" style="width:min(460px,calc(100vw - 48px))">
+  <div class="modal-badan">
+    <div class="modal-kepala"><div><h2 id="jdl_tanya">Konfirmasi</h2></div></div>
+    <div class="modal-isi"><div id="isi_tanya"></div></div>
+    <div class="modal-kaki"><button type="button" id="tdk_tanya">Batal</button>
+      <button type="button" id="ya_tanya" class="utama">Ya, lanjutkan</button></div>
+  </div>
+</dialog>
+<script>
+(function(){
+  var d=document.getElementById('dlg_tanya'),isi=document.getElementById('isi_tanya'),
+      ya=document.getElementById('ya_tanya'),tdk=document.getElementById('tdk_tanya'),lanjut=null;
+  var bisa=!!(d&&d.showModal&&window.HTMLFormElement&&HTMLFormElement.prototype.requestSubmit);
+  if(bisa){
+    tdk.addEventListener('click',function(){lanjut=null;d.close();});
+    d.addEventListener('cancel',function(){lanjut=null;});
+    ya.addEventListener('click',function(){var l=lanjut;lanjut=null;d.close();if(l)l();});
+  }
+  window.pilunTanya=function(e,teks,labelYa,fn){
+    var f=e?e.target:null,s=e?e.submitter:null;
+    if(f&&f.__pilunYa)return true;
+    if(!bisa){
+      if(window.confirm(teks)){if(!e&&fn)fn();return true;}
+      if(e)e.preventDefault();return false;
+    }
+    if(e)e.preventDefault();
+    if(d.open)return false;
+    isi.textContent=teks;ya.textContent=labelYa||'Ya, lanjutkan';
+    lanjut=function(){
+      if(f){f.__pilunYa=true;
+        try{if(s)f.requestSubmit(s);else f.requestSubmit();}
+        catch(x){try{f.requestSubmit();}catch(y){}}
+        finally{f.__pilunYa=false;}}
+      else if(fn)fn();
+    };
+    setTimeout(function(){if(!d.open){d.showModal();ya.focus();}},0);
+    return false;
+  };
+})();
+</script>
+<div class="k220-kepala">
+<h1>{{ label }} <span class="st">{{ 'belum disposisi' if kl.get('status') == 'masuk' else kl.get('status','') }}</span></h1>{# Langkah K177: status masuk tampil sebagai belum disposisi #}
+<div class="sub">{{ kl.get('unit','') }} &middot; penyidik utama: {{ kl.get('penyidik_utama','')|orang }}
+  &middot; anggota: {{ kl.get('anggota',[])|map('orang')|join(', ') }}<br><span class="path">{{ p }}</span></div>
+{# Langkah K267 #}{% if kl.get('tulis_sheet') %}<div class="kecil">Spreadsheet DATA SELRA LPM: <b style="color:#1d6b3a">NYALA</b> (ikut halaman Sinkron; ubah lewat Kelola)</div>{% endif %}
+{% if pesan %}<div class="pesan">{{ pesan }}</div>{% endif %}
+{% if salah %}<div class="salah">{{ salah }}</div>{% endif %}
+{% if kunci and not kunci_saya %}
+<div class="info"><span>&#128274; Sedang dikerjakan oleh <b>{{ kunci.oleh }}</b> ({{ kunci.komputer }}) untuk <i>{{ kunci.untuk }}</i> sejak {{ kunci.sejak }};
+  kunci berakhir {{ kunci.sampai }} (sisa {{ kunci.sisa_menit }} menit).</span>
+  {% if boleh_kelola %}<form method="post" action="{{ url_for('paksa_buka') }}" class="inline" onsubmit="return pilunTanya(event,'Paksa buka kunci milik {{ kunci.oleh }}? Pastikan ia memang tidak sedang menyimpan.')">
+    <input type="hidden" name="p" value="{{ p }}"><button type="submit">Paksa buka kunci</button></form>{% endif %}</div>
+{% elif kunci_saya %}
+<div class="info"><span>&#128275; Anda mengunci perkara ini untuk <i>{{ kunci.untuk }}</i> sejak {{ kunci.sejak }} (berakhir {{ kunci.sampai }}).</span>
+  <form method="post" action="{{ url_for('lepas') }}" class="inline"><input type="hidden" name="p" value="{{ p }}"><button type="submit">Lepas kunci</button></form></div>
+{% endif %}
+{# Langkah K129 (21 Nov 2026): peringatan "Hanya melihat" SELALU tampil bila tidak berhak.
+   Sebelumnya disembunyikan saat ada kunci orang lain, sehingga pengguna tidak berhak tidak melihat alasan apa pun. #}
+{% if not boleh_kerja %}<div class="info">Hanya melihat: {{ alasan_kerja }}.</div>{% endif %}
+
+<div class="bar">
+<form method="post" action="{{ url_for('buat') }}" class="menu-buat" id="menu_buat">
+  <input type="hidden" name="p" value="{{ p }}">
+  <button type="button" class="utama" id="buka_buat" aria-haspopup="true" aria-expanded="false" {{ nonaktif }} title="{{ alasan_kerja }}"><i><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v12M2 8h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></i><span>Buat dokumen</span></button>
+  <div class="menu-lepas" id="daftar_buat" hidden>
+    {% for tahap, isi in dokumen|groupby('tahap') %}
+    <div class="menu-tahap">{{ tahap }}</div>
+    {% for d in isi %}<button type="submit" name="dok" value="{{ d.id }}" data-nama="{{ d.nama }}" {% if d.terkunci %}disabled{% endif %}><span>{{ d.nama }}</span>{% if d.terkunci %}<span class="kecil">&#128274; {{ d.terkunci }}</span>{% endif %}</button>
+    {% endfor %}
+    {% endfor %}
+    <div class="kecil k220-ctt k221-ctt">Dokumen lama tidak ditimpa; hasil baru diberi nomor versi.</div>
+  </div>
+</form>
+<script>
+(function(){
+  var f=document.getElementById('menu_buat'),b=document.getElementById('buka_buat'),m=document.getElementById('daftar_buat');
+  if(!f||!b||!m)return;
+  function atur(buka){m.hidden=!buka;b.setAttribute('aria-expanded',buka?'true':'false');}
+  b.addEventListener('click',function(e){e.stopPropagation();atur(m.hidden);});
+  document.addEventListener('click',function(e){if(!f.contains(e.target))atur(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){atur(false);b.focus();}});
+  f.addEventListener('submit',function(e){
+    var t=e.submitter,n=t?(t.getAttribute('data-nama')||''):'';
+    if(t&&window.pilunIsian&&!document.getElementById('dlg_syarat_'+t.value)){e.preventDefault();atur(false);window.pilunIsian(t.value);return;} if(!window.pilunTanya(e,'Buat dokumen '+n+'?','Buat dokumen'))return;
+    atur(false);
+  });
+})();
+</script>
+{% if not nonaktif %}<a href="{{ url_for('edit', p=p) }}" id="buka_edit"><button type="button">Edit data perkara</button></a>
+{% else %}<button type="button" disabled title="{{ alasan_kerja }}">Edit data perkara</button>{% endif %}
+{% if boleh_kelola and not nonaktif %}<a href="{{ url_for('kelola', p=p) }}" id="buka_kelola"><button type="button">Kelola perkara</button></a>
+{% else %}<button type="button" disabled title="{{ alasan_kelola or alasan_kerja }}">Kelola perkara</button><span class="kecil">{{ alasan_kelola }}</span>{% endif %}
+{# Langkah K136: arsip/hapus perkara, hanya Kasat dan pengelola #}
+{% if boleh_hapus and not nonaktif %}<a href="{{ url_for('hapus', p=p) }}" id="buka_hapus"><button type="button" class="bahaya">Hapus perkara</button></a>{% endif %}
+{% if boleh_tunjuk %}<button type="button" id="buka_tunjuk"{% if kl.get('status') == 'masuk' %} style="display:none"{% endif %}>{% if ganti_tunjuk %}Ganti penyidik pembantu{% else %}Tunjuk penyidik pembantu{% endif %}</button>
+{% endif %}
+</div>
+</div>
+
+{# Langkah GE: pop-up dokumen dasar yang wajib ada dulu #}
+{% for d in dokumen if d.kurang and not d.terkunci %}
+<dialog id="dlg_syarat_{{ d.id }}" class="modal" data-syarat aria-labelledby="jdl_syarat_{{ d.id }}">
+  <div class="modal-badan">
+    <div class="modal-kepala"><div><h2 id="jdl_syarat_{{ d.id }}">{{ d.nama }} belum bisa dibuat</h2>
+      <div class="kecil">Dokumen dasar di bawah ini harus ada dulu, berurutan dari atas.</div></div></div>
+    <div class="modal-isi"><ol style="margin:0;padding-left:22px">
+    {% for s in d.kurang %}
+      <li style="margin-bottom:14px"><b>{{ s.nama }}</b>
+        {% if s.terkunci %}<div class="kecil">&#128274; Belum bisa dibuat: {{ s.terkunci }}.</div>
+        {% elif not s.siap %}<div class="kecil">Bisa dibuat setelah dokumen di atasnya ada.</div>
+        {% elif s.id %}<form method="post" action="{{ url_for('buat') }}" style="display:block;margin:6px 0" data-tanya="Buat dokumen {{ s.nama }}?">
+          <input type="hidden" name="p" value="{{ p }}">
+          <button type="submit" name="dok" value="{{ s.id }}" class="utama">Buat {{ s.nama }} sekarang</button></form>{% endif %}
+        {% for k in s.kunci %}<form method="post" action="{{ url_for('catat_nomor') }}" style="display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0">
+          <input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="key" value="{{ k }}">
+          <span class="kecil" style="flex-basis:100%">Surat sudah ada di luar PILUN? Isi nomor {{ k }}:</span>
+          <input name="nilai" required maxlength="60" size="12" style="flex:1;min-width:0"> <button type="submit">Simpan nomor</button></form>{% endfor %}
+      </li>
+    {% endfor %}
+    </ol>
+    </div><div class="modal-kaki"><button type="button" data-tutup>Tutup</button></div>
+  </div>
+</dialog>
+{% endfor %}
+<script>
+(function(){
+  var m=document.getElementById('daftar_buat'),b=document.getElementById('buka_buat');
+  if(m){m.addEventListener('click',function(e){
+    var t=e.target.closest?e.target.closest('button[name="dok"]'):null;
+    if(!t)return;
+    var d=document.getElementById('dlg_syarat_'+t.value);
+    if(!d)return;
+    e.preventDefault();e.stopPropagation();
+    m.hidden=true;if(b)b.setAttribute('aria-expanded','false');
+    d.showModal();
+  },true);}
+  document.querySelectorAll('dialog[data-syarat]').forEach(function(d){
+    d.querySelectorAll('[data-tutup]').forEach(function(x){x.addEventListener('click',function(){d.close();});});
+    d.querySelectorAll('form[data-tanya]').forEach(function(f){f.addEventListener('submit',function(e){
+      window.pilunTanya(e,f.getAttribute('data-tanya'));});});
+  });
+})();
+</script>
+<div class="meja">
+<section class="dua-panel">
+  <div class="brs kepala"><h2>Dokumen yang sudah dibuat ({{ baris_dok|length }})</h2><h2>Nomor surat dan baca ulang</h2></div>
+  {% for g in kelompok %}
+  <details class="tahap" data-tahap="{{ g.tahap }}" {% if g.buka %}open{% endif %}>
+    <summary>{{ g.tahap }} <span class="kecil">&middot; {{ g.baris|length }} dokumen</span>{% if g.belum %} <span class="tanda">&middot; {{ g.belum }} belum bernomor</span>{% endif %}</summary>
+    <div class="cabang">
+    {% for b in g.baris %}
+    <div class="brs{% if b.belum %} belum{% endif %}">
+      <div class="sel sel-buka" role="button" tabindex="0" data-buka="{{ b.file }}" title="Klik untuk membuka di Word"><span class="nm-dok">{{ b.nama }}</span><span class="tanda-buka" aria-hidden="true">Buka &#8599;</span><div class="kecil">{{ b.diubah }}{% if b.belum %} &middot; <span class="tanda">belum bernomor</span>{% endif %}</div></div>
+      <div class="sel kol-nomor">
+        {% for k in b.kunci %}
+        <form method="post" action="{{ url_for('isi_nomor') }}">
+          <input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="docx" value="{{ b.file }}"><input type="hidden" name="key" value="{{ k.key }}">
+          <span class="kecil nm">{{ k.key|replace('_', ' ')|upper }}</span>
+          <input name="nilai" class="nomor" value="{{ k.nilai }}" placeholder="nomor" required aria-label="Nomor {{ k.key }}" {{ nonaktif }}>
+          <button type="submit" {{ nonaktif }} title="{{ alasan_kerja }}">{{ 'Ubah' if k.nilai else 'Isi' }}</button>{% if k.frasa %}<div class="kecil frasa"><span class="fr">{{ k.frasa }}</span> &middot; {{ k.tgl or 'tanggal tidak tercatat' }}</div>{% endif %}</form>
+        {% else %}
+          {% if b.dok %}<span class="kecil">tanpa nomor</span>
+          {% else %}<form method="post" action="{{ url_for('isi_nomor') }}">
+            <input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="docx" value="{{ b.file }}">
+            <select name="key" {{ nonaktif }}>{% for k in nomor_keys %}<option>{{ k }}</option>{% endfor %}</select>
+            <input name="nilai" class="nomor" placeholder="nomor" required {{ nonaktif }}><button type="submit" {{ nonaktif }} title="{{ alasan_kerja }}">Isi</button></form>
+          <div class="kecil">nama file tidak dikenali</div>{% endif %}
+        {% endfor %}
+        {% if b.kunci or not b.dok %}<form method="post" action="{{ url_for('baca_ulang') }}" class="baca">
+          <input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="docx" value="{{ b.file }}"><input type="hidden" name="dok" value="{{ b.dok }}">
+          <span class="kecil nm">BACA ULANG</span>
+          <label class="kecil"><input type="checkbox" name="timpa" value="1" {{ nonaktif }}>timpa</label>
+          <button type="submit" {{ nonaktif }} title="Baca nomor yang sudah diketik di dalam file Word">Baca</button></form>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    </div>
+  </details>
+  {% else %}<p class="kecil">Belum ada dokumen.</p>{% endfor %}
+</section>
+<aside>
+  <div class="judul-panel"><h2>Perkara</h2><button type="button" id="buka_riwayat">Riwayat ({{ kl.get('riwayat',[])|length }})</button></div>
+  {% for judul, d in bagian %}{% if loop.first %}
+  <details class="lipat" open><summary>{{ judul }}</summary>
+  <table>{% for k, v in d.items() if v not in (None, '', [], {}) %}
+    <tr><td class="k">{{ k }}</td><td class="multi">{{ v }}</td></tr>{% else %}<tr><td class="kecil">Belum ada isi.</td></tr>{% endfor %}</table></details>
+  {% endif %}{% endfor %}
+  <details class="lipat" open><summary>Para pihak dan kronologi</summary>
+  {% for judul, d in bagian %}{% if not loop.first %}
+  <div class="pihak-judul">{{ judul }}</div>
+  <table>{% for k, v in d.items() if v not in (None, '', [], {}) %}
+    <tr><td class="k">{{ k }}</td><td class="multi">{{ v }}</td></tr>{% else %}<tr><td class="kecil">Belum ada isi.</td></tr>{% endfor %}</table>
+  {% endif %}{% endfor %}
+  <div class="pihak-judul">Kronologi</div>
+  <ol class="krono">{% for e in kronologi %}<li class="{{ 'utama' if e.utama }}{{ ' kosong' if e.kosong }}"><span class="kecil">{{ e.teks }}</span><div>{{ e.label }}</div></li>
+  {% else %}<li class="kecil">Belum ada tanggal yang tercatat.</li>{% endfor %}</ol>
+  </details>
+</aside>
+</div>
+{% if hasil %}
+<dialog id="dlg_hasil" class="modal" aria-labelledby="jdl_hasil">
+  <div class="modal-badan">
+    <div class="modal-kepala"><div><h2 id="jdl_hasil">{{ hasil.judul }}</h2>
+      <div class="status-hasil {{ 'ok' if hasil.rc == 0 else 'gagal' }}">{{ 'BERHASIL' if hasil.rc == 0 else 'GAGAL (kode ' ~ hasil.rc ~ ')' }}</div></div>
+      <button type="button" class="tutup" data-tutup aria-label="Tutup">&times;</button></div>
+    <div class="modal-isi">
+      <pre class="keluaran">{{ hasil.keluaran or '(tidak ada keterangan)' }}</pre>
+      <details class="kecil perintah"><summary>Perintah</summary><code>{{ hasil.cmd }}</code></details>
+    </div>
+    <div class="modal-kaki"><button type="button" data-tutup autofocus>Tutup</button></div>
+  </div>
+</dialog>
+<script>
+(function(){
+  var d=document.getElementById('dlg_hasil');
+  if(!d)return;
+  d.querySelectorAll('[data-tutup]').forEach(function(x){x.addEventListener('click',function(){d.close();});});
+  try{var u=new URL(location.href);u.searchParams.delete('hasil');history.replaceState(null,'',u.toString());}catch(e){}
+  // Langkah IM (19 Nov 2026): tombol buka dokumen yang baru dibuat
+  var pertama=null;
+  (function(){
+    var pre=d.querySelector('pre.keluaran'),kaki=d.querySelector('.modal-kaki');
+    if(!pre||!kaki)return;
+    var P={{ p|tojson }},ALAMAT={{ url_for('buka')|tojson }};
+    var folder=String(P).replace(/[\\\/][^\\\/]*$/,''),daftar=[],pola=/->\s*(.+\.docx)\s*$/i;
+    (pre.textContent||'').split(/\r?\n/).forEach(function(b){
+      var m=pola.exec(b);if(!m)return;
+      var f=m[1].trim();
+      if(f.toLowerCase().indexOf(folder.toLowerCase())!==0)return;
+      if(!/[\\\/]/.test(f.charAt(folder.length)))return;
+      var rel=f.slice(folder.length).replace(/^[\\\/]+/,'');
+      if(rel&&daftar.indexOf(rel)<0)daftar.push(rel);
+    });
+    if(!daftar.length)return;
+    var ket=document.createElement('span');ket.className='kecil';ket.setAttribute('role','status');
+    var tutup=kaki.querySelector('[data-tutup]');
+    kaki.insertBefore(ket,kaki.firstChild);
+    daftar.forEach(function(rel){
+      var nama=rel.split(/[\\\/]/).pop(),b=document.createElement('button');
+      b.type='button';b.className='utama';
+      b.textContent=daftar.length>1?'Buka '+nama:'Buka di Word';
+      b.title='Buka '+nama+' di Word';
+      b.addEventListener('click',function(){
+        if(b.disabled)return;
+        b.disabled=true;ket.textContent='Membuka '+nama+'...';
+        var fd=new FormData();fd.append('p',P);fd.append('docx',rel);
+        fetch(ALAMAT,{method:'POST',body:fd,headers:{'X-Pilun':'1'}})
+          .then(function(r){return r.json().catch(function(){return {ok:false,pesan:'PILUN tidak menjawab dengan benar.'};});})
+          .then(function(j){ket.textContent=j.ok?'Membuka di Word: '+j.nama:(j.pesan||'Gagal membuka file.');})
+          .catch(function(){ket.textContent='PILUN tidak bisa dihubungi. Pastikan PILUN masih berjalan.';})
+          .then(function(){setTimeout(function(){b.disabled=false;},1200);});
+      });
+      kaki.insertBefore(b,tutup);
+      if(!pertama)pertama=b;
+    });
+  })();
+  d.showModal();
+  if(pertama)pertama.focus();
+})();
+</script>
+{% endif %}
+{% raw %}<script>
+(function(){
+  var meja=document.querySelector('.meja');
+  if(!meja)return;
+  var K='pilun_meja:'+(new URLSearchParams(location.search).get('p')||'');
+  var semua=function(){return document.querySelectorAll('details.tahap');};
+  function rantai(){var a=[],e=meja;while(e){a.push(e);e=e.parentElement;}return a;}
+  function simpan(gulir){
+    var s={buka:{}};
+    semua().forEach(function(d){s.buka[d.getAttribute('data-tahap')]=d.open;});
+    if(gulir){s.gulir=rantai().map(function(e){return e.scrollTop;});s.win=window.scrollY;}
+    try{sessionStorage.setItem(K,JSON.stringify(s));}catch(e){}
+  }
+  var s=null;
+  try{s=JSON.parse(sessionStorage.getItem(K)||'null');}catch(e){}
+  if(s&&s.buka){semua().forEach(function(d){var t=d.getAttribute('data-tahap');if(t in s.buka)d.open=!!s.buka[t];});}
+  if(s&&s.gulir){var r=rantai();s.gulir.forEach(function(v,i){if(r[i]&&v)r[i].scrollTop=v;});if(s.win)window.scrollTo(0,s.win);}
+  simpan(false);
+  semua().forEach(function(d){d.addEventListener('toggle',function(){simpan(false);});});
+  meja.addEventListener('submit',function(){simpan(true);},true);
+})();
+</script>{% endraw %}
+<dialog id="dlg_riwayat" class="modal" aria-labelledby="jdl_riwayat">
+  <div class="modal-badan">
+    <div class="modal-kepala"><div><h2 id="jdl_riwayat">Riwayat perkara</h2><div class="kecil">Hanya untuk dilihat.</div></div>
+      <button type="button" class="tutup" data-tutup aria-label="Tutup">&times;</button></div>
+    <div class="modal-isi">
+      <table><tr><th>Waktu</th><th>Oleh</th><th>Aksi</th></tr>
+      {% for r in kl.get('riwayat',[])|reverse %}<tr><td class="kecil">{{ r.get('waktu','') }}</td><td>{{ r.get('oleh','') }}</td><td>{{ r.get('aksi','') }}</td></tr>
+      {% else %}<tr><td colspan="3">Belum ada riwayat.</td></tr>{% endfor %}</table>
+    </div>
+    <div class="modal-kaki"><button type="button" data-tutup>Tutup</button></div>
+  </div>
+</dialog>
+<script>
+(function(){
+  var d=document.getElementById('dlg_riwayat'),b=document.getElementById('buka_riwayat');
+  if(!d||!b)return;
+  b.addEventListener('click',function(){d.showModal();});
+  d.querySelectorAll('[data-tutup]').forEach(function(x){x.addEventListener('click',function(){d.close();});});
+})();
+</script>
+{% if boleh_tunjuk %}
+{% set a = request.args %}
+{% set pilih = a.get('t_ke', tj.pj) %}
+<dialog id="dlg_tunjuk" class="modal" aria-labelledby="jdl_tunjuk">
+  <form method="post" action="{{ url_for('tunjuk') }}">
+    <input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="sidik" value="{{ tj.sidik }}">
+    <div class="modal-kepala">
+      <div>
+        <h2 id="jdl_tunjuk">Tunjuk penyidik pembantu</h2>
+        <div class="kecil">Penyidik: <b>{{ tj.kanit or '(Kanit unit belum ditemukan)' }}</b> &mdash; Kanit {{ tj.unit }}, diisi otomatis.{% if tj.ambil %} Perkara ini akan masuk ke {{ tj.unit }}.{% endif %}</div>
+      </div>
+      <button type="button" class="tutup" data-tutup aria-label="Tutup">&times;</button>
+    </div>
+    <div class="modal-isi">
+      {% if a.get('salah_tunjuk') %}<div class="salah">{{ a.get('salah_tunjuk') }}</div>{% endif %}
+      {% if not tj.calon %}<div class="salah">Perkara ini belum punya unit, atau unitnya belum punya personel. Penunjukan belum bisa dilakukan.</div>{% endif %}
+      <label class="lbl"><span>Penyidik Pembantu <i>(penanggung jawab berkas)</i> *</span>
+        <select name="ke" required>
+          <option value="">&mdash; pilih &mdash;</option>
+          {% for c in tj.pilihan %}<option value="{{ c.id }}" {% if c.id == pilih %}selected{% endif %}>{{ c.pangkat }} {{ c.nama }}</option>
+          {% endfor %}
+        </select></label>
+      <div class="kolom2">
+        <label class="lbl"><span>Tanggal Surat <i>(tanggal SP Lidik)</i></span>
+          <input type="date" name="tgl_surat" value="{{ a.get('t_tgl', tj.tgl_surat) }}"></label>
+        <label class="lbl"><span>Tanggal Undangan <i>(boleh kosong)</i></span>
+          <input type="date" name="tgl_undangan" value="{{ a.get('t_und', tj.tgl_undangan) }}"></label>
+      </div>
+      <div class="kolom2">
+        <label class="lbl"><span>Pukul Undangan <i>(mis. 10.00, boleh kosong)</i></span>
+          <input name="pukul" placeholder="10.00" autocomplete="off" value="{{ a.get('t_pukul', tj.pukul) }}"></label>
+        <label class="lbl"><span>Keterangan <i>(masuk riwayat, boleh kosong)</i></span>
+          <input name="ket" autocomplete="off" value="{{ a.get('t_ket', '') }}"></label>
+      </div>
+      <div class="kecil">Tanggal atau pukul yang dikosongkan tidak mengubah data yang sudah ada.</div>
+      {# Langkah K145: centang mati "Buat dokumen sekarang" DIHAPUS dari tampilan.
+         Fitur itu belum ada; membuat dokumen tetap lewat tombol "Buat dokumen". #}
+    </div>
+    <div class="modal-kaki">
+      <button type="button" data-tutup>Batal</button>
+      <button type="submit" class="utama" {% if not tj.calon %}disabled{% endif %}>Simpan penunjukan</button>
+    </div>
+  </form>
+</dialog>
+<script>
+(function(){
+  var d=document.getElementById('dlg_tunjuk'),b=document.getElementById('buka_tunjuk');
+  if(!d||!b)return;
+  b.addEventListener('click',function(){d.showModal();});
+  d.querySelectorAll('[data-tutup]').forEach(function(x){x.addEventListener('click',function(){d.close();});});
+  {% if request.args.get('tunjuk') %}d.showModal();{% endif %}
+})();
+</script>
+{% endif %}
+<div id="pesan_buka" class="pesan-buka" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  var P={{ p|tojson }},kotak=document.getElementById('pesan_buka'),tm;
+  function pesan(t,salah){kotak.textContent=t;kotak.className='pesan-buka tampil'+(salah?' salah':'');clearTimeout(tm);tm=setTimeout(function(){kotak.className='pesan-buka';},salah?6000:2500);}
+  function buka(el){
+    if(el.classList.contains('sibuk'))return;
+    el.classList.add('sibuk');
+    var fd=new FormData();fd.append('p',P);fd.append('docx',el.getAttribute('data-buka'));
+    fetch({{ url_for('buka')|tojson }},{method:'POST',body:fd,headers:{'X-Pilun':'1'}})
+      .then(function(r){return r.json().catch(function(){return {ok:false,pesan:'PILUN tidak menjawab dengan benar.'};});})
+      .then(function(j){pesan(j.ok?'Membuka di Word: '+j.nama:(j.pesan||'Gagal membuka file.'),!j.ok);})
+      .catch(function(){pesan('PILUN tidak bisa dihubungi. Pastikan PILUN masih berjalan.',true);})
+      .then(function(){setTimeout(function(){el.classList.remove('sibuk');},1200);});
+  }
+  document.querySelectorAll('[data-buka]').forEach(function(el){
+    el.addEventListener('click',function(){buka(el);});
+    el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();buka(el);}});
+  });
+})();
+</script>
+{# Langkah GR: panel samping Edit Data #}
+<div id="tirai_edit" class="tirai-panel"></div>
+<div id="panel_edit" class="panel-samping" role="dialog" aria-labelledby="jdl_edit"><div id="isi_panel_edit" class="panel-muat"></div></div>
+<script>
+(function(){
+  var b=document.getElementById('buka_edit'),pn=document.getElementById('panel_edit'),tr=document.getElementById('tirai_edit'),isi=document.getElementById('isi_panel_edit');
+  if(!b||!pn||!tr||!isi)return;
+  document.body.appendChild(tr);document.body.appendChild(pn);
+  var P={{ p|tojson }},LEPAS={{ url_for('lepas')|tojson }},kotor=false,terbuka=false,kirim=false;
+  function tampil(ya){terbuka=ya;pn.classList.toggle('buka',ya);tr.classList.toggle('buka',ya);}
+  function data(){var fd=new FormData();fd.append('p',P);return fd;}
+  function tutup(){
+    if(!terbuka||kirim)return;
+    if(kotor){window.pilunTanya(null,'Isian yang diubah belum disimpan. Tutup panel dan buang perubahan?','Buang perubahan',function(){kotor=false;tutup();});return;}
+    kotor=false;tampil(false);
+    fetch(LEPAS,{method:'POST',body:data()}).catch(function(){}).then(function(){isi.innerHTML='';b.focus();});
+  }
+  function pasang(){isi.querySelectorAll('[data-tutup-panel]').forEach(function(x){x.addEventListener('click',tutup);});}
+  function buka(alamat){
+    if(terbuka)return;
+    isi.innerHTML='<p class="kecil panel-tunggu">Membuka data perkara...</p>';tampil(true);
+    fetch(alamat||b.getAttribute('href'),{headers:{'X-Pilun':'1'},cache:'no-store'})
+      .then(function(r){if(r.redirected){kirim=true;window.location.href=r.url;return null;}if(!r.ok)throw new Error(r.status);return r.text();})
+      .then(function(h){
+        if(h===null)return;
+        isi.innerHTML=h;kotor=false;pasang();
+        var f=isi.querySelector('form');if(!f)return;
+        f.addEventListener('input',function(){kotor=true;});
+        f.addEventListener('submit',function(e){if(f.id==='form_isian'){var n=0;f.querySelectorAll('input.isi,textarea.isi,select.isi').forEach(function(x){if(!x.value.trim())n++;});if(n&&!window.pilunTanya(e,'Masih ada '+n+' isian kosong. Bagian itu akan kosong di dokumen. Tetap buat dokumen?','Tetap buat'))return;}kirim=true;kotor=false;});
+        var a=f.querySelector('input.isi,textarea.isi');if(a)a.focus();
+      })
+      .catch(function(){
+        isi.innerHTML='<div class="panel-tunggu"><div class="salah">Data perkara tidak bisa dibuka. Pastikan PILUN masih berjalan, lalu coba lagi.</div><button type="button" data-tutup-panel>Tutup</button></div>';
+        pasang();
+      });
+  }
+  b.addEventListener('click',function(e){e.preventDefault();buka();});window.pilunIsian=function(dok){buka({{ url_for('isian')|tojson }}+'?p='+encodeURIComponent(P)+'&dok='+encodeURIComponent(dok));};
+  tr.addEventListener('click',tutup);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&terbuka&&!document.querySelector('dialog[open]'))tutup();});
+  window.addEventListener('pagehide',function(){if(terbuka&&!kirim&&navigator.sendBeacon)navigator.sendBeacon(LEPAS,data());});
+})();
+</script>
+{# Langkah HC: panel Kelola turun dari atas #}
+<div id="tirai_kelola" class="tirai-panel"></div>
+<div id="panel_kelola" class="panel-atas" role="dialog" aria-labelledby="jdl_kelola"><div id="isi_panel_kelola"></div></div>
+<script>
+(function(){
+  var b=document.getElementById('buka_kelola'),pn=document.getElementById('panel_kelola'),tr=document.getElementById('tirai_kelola'),isi=document.getElementById('isi_panel_kelola');
+  if(!b||!pn||!tr||!isi)return;
+  document.body.appendChild(tr);document.body.appendChild(pn);
+  var P={{ p|tojson }},LEPAS={{ url_for('lepas')|tojson }},terbuka=false,kirim=false;
+  function tampil(ya){terbuka=ya;pn.classList.toggle('buka',ya);tr.classList.toggle('buka',ya);}
+  function data(){var fd=new FormData();fd.append('p',P);return fd;}
+  function tutup(){
+    if(!terbuka||kirim)return;
+    tampil(false);
+    fetch(LEPAS,{method:'POST',body:data()}).catch(function(){}).then(function(){isi.innerHTML='';b.focus();});
+  }
+  function pasang(){isi.querySelectorAll('[data-tutup-kelola]').forEach(function(x){x.addEventListener('click',tutup);});}
+  function buka(){
+    if(terbuka)return;
+    isi.innerHTML='<p class="kecil panel-tunggu">Membuka Kelola perkara...</p>';tampil(true);
+    fetch(b.getAttribute('href'),{headers:{'X-Pilun':'1'},cache:'no-store'})
+      .then(function(r){if(r.redirected){kirim=true;window.location.href=r.url;return null;}if(!r.ok)throw new Error(r.status);return r.text();})
+      .then(function(h){
+        if(h===null)return;
+        isi.innerHTML=h;pasang();
+        isi.querySelectorAll('form').forEach(function(f){f.addEventListener('submit',function(e){var t=f.getAttribute('data-tanya');if(t&&!window.pilunTanya(e,t))return;kirim=true;});});
+        var a=isi.querySelector('select');if(a)a.focus();
+      })
+      .catch(function(){
+        isi.innerHTML='<div class="panel-tunggu"><div class="salah">Kelola perkara tidak bisa dibuka. Pastikan PILUN masih berjalan, lalu coba lagi.</div><button type="button" data-tutup-kelola>Tutup</button></div>';
+        pasang();
+      });
+  }
+  b.addEventListener('click',function(e){e.preventDefault();buka();});
+  tr.addEventListener('click',tutup);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&terbuka&&!document.querySelector('dialog[open]'))tutup();});
+  window.addEventListener('pagehide',function(){if(terbuka&&!kirim&&navigator.sendBeacon)navigator.sendBeacon(LEPAS,data());});
+})();
+</script>
+{# Langkah K136: panel arsip/hapus perkara, pola sama dengan panel Kelola #}
+{% if boleh_hapus and not nonaktif %}
+<div id="tirai_hapus" class="tirai-panel"></div>
+<div id="panel_hapus" class="panel-atas" role="dialog" aria-labelledby="jdl_hapus"><div id="isi_panel_hapus"></div></div>
+<script>
+(function(){
+  var b=document.getElementById('buka_hapus'),pn=document.getElementById('panel_hapus'),tr=document.getElementById('tirai_hapus'),isi=document.getElementById('isi_panel_hapus');
+  if(!b||!pn||!tr||!isi)return;
+  document.body.appendChild(tr);document.body.appendChild(pn);
+  var terbuka=false,kirim=false;
+  function tampil(ya){terbuka=ya;pn.classList.toggle('buka',ya);tr.classList.toggle('buka',ya);}
+  function tutup(){if(!terbuka||kirim)return;tampil(false);isi.innerHTML='';b.focus();}
+  function pasang(){
+    isi.querySelectorAll('[data-tutup-panel]').forEach(function(x){x.addEventListener('click',tutup);});
+    isi.querySelectorAll('form').forEach(function(f){f.addEventListener('submit',function(){kirim=true;});});
+  }
+  function buka(){
+    if(terbuka)return;
+    isi.innerHTML='<p class="kecil panel-tunggu">Membuka panel hapus...</p>';tampil(true);
+    fetch(b.getAttribute('href'),{headers:{'X-Pilun':'1'},cache:'no-store'})
+      .then(function(r){if(r.redirected){kirim=true;window.location.href=r.url;return null;}if(!r.ok)throw new Error(r.status);return r.text();})
+      .then(function(h){if(h===null)return;isi.innerHTML=h;pasang();})
+      .catch(function(){
+        isi.innerHTML='<div class="panel-tunggu"><div class="salah">Panel hapus tidak bisa dibuka. Pastikan PILUN masih berjalan, lalu coba lagi.</div><button type="button" data-tutup-panel>Tutup</button></div>';
+        pasang();
+      });
+  }
+  b.addEventListener('click',function(e){e.preventDefault();buka();});
+  tr.addEventListener('click',tutup);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&terbuka&&!document.querySelector('dialog[open]'))tutup();});
+})();
+</script>
+{% endif %}
+{% endblock %}

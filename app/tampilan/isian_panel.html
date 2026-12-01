@@ -1,0 +1,24 @@
+{# Langkah GU: isi panel samping untuk satu dokumen #}
+<form method="post" action="{{ url_for('isian_buat') }}" id="form_isian" class="panel-form">
+  <input type="hidden" name="sidik" value="{{ sidik }}"><input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="dok" value="{{ dok }}">
+  <div class="panel-kepala">
+    <div><h2 id="jdl_edit">Buat: {{ nama }}</h2><div class="kecil">{{ label }}</div></div>
+    <button type="button" class="tutup" data-tutup-panel aria-label="Tutup">&times;</button>
+  </div>
+  <div class="panel-isi">
+    <div class="kecil">Hanya isian yang dipakai dokumen ini. Nomor, hari, bulan, tahun, dan tanggal surat diisi PILUN sendiri. Nama, pangkat, dan NRP personel mengikuti pilihan di bagian Tim. Isian berwarna jingga masih kosong. Perkara terkunci untuk Anda selama panel ini terbuka (maks. {{ menit }} menit).</div>
+    {% for sec, isi in bagian %}
+    <details class="grup-edit" open><summary>{{ sec|replace('_', ' ')|capitalize }}</summary>
+      {% for x in isi %}
+      <label class="isian{% if x.kosong %} kosong{% endif %}"><span>{{ x.label }}</span>
+        {% if x.tipe == 'pilih' %}<select class="isi" name="{{ x.nama }}" onchange="this.parentNode.classList.toggle('kosong',!this.value)"><option value="">(belum dipilih)</option>{% if x.asing %}<option value="{{ x.v }}" selected>{{ x.v }} (isi sekarang)</option>{% endif %}{% for u, grup in x.pilihan %}<optgroup label="{{ u }}">{% for i, nm in grup %}<option value="{{ i }}"{% if i == x.v %} selected{% endif %}>{{ nm }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+        {% elif x.banyak %}<textarea class="isi" name="{{ x.nama }}" rows="{{ x.v.splitlines()|length + 1 }}" placeholder="belum diisi">{{ x.v }}</textarea>
+        {% else %}<input class="isi" oninput="this.parentNode.classList.toggle('kosong',!this.value)" type="{{ x.tipe }}" name="{{ x.nama }}" value="{{ x.v }}" placeholder="{% if x.k == 'lama_tahanan' %}Masukkan Hanya Angka{% else %}belum diisi{% endif %}">{% endif %}
+      </label>
+      {% endfor %}
+    </details>
+    {% else %}<div class="kecil">Dokumen ini tidak memerlukan isian tambahan.</div>
+    {% endfor %}
+  </div>
+  <div class="panel-kaki"><button type="button" data-tutup-panel>Batal</button><button type="submit" class="utama">Simpan dan buat dokumen</button></div>
+</form>

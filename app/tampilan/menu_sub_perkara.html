@@ -1,0 +1,22 @@
+{# Langkah K169: isi sub menu LAPORAN (tiga tingkat).
+   LAPORAN > Daftar Laporan > Laporan Saya
+   Laporan BUKAN milik pemakai : judulnya muncul di bawah Daftar Laporan
+   Laporan MILIK pemakai       : judulnya muncul di bawah Laporan Saya #}
+<div class="sub">
+  <a href="{{ url_for('daftar') }}"{% if request.endpoint == 'daftar' and not saya_saja and request.args.get('selesai') != '1' %} aria-current="page"{% endif %}><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11"/><path class="g" d="M4 7h1M4 12h1M4 17h1"/></svg></span><span class="lbl">Daftar Laporan</span></a>
+  <div class="baris-sub">
+    {% if perkara_menu and not perkara_menu.milik %}
+    <a class="judul" aria-current="page" title="{{ perkara_menu.judul }}" href="{{ url_for('detail', p=perkara_menu.path) }}"><span class="ic"><svg viewBox="0 0 24 24"><path d="M8 4h8v16H8z"/><path class="g" d="M8 9h8"/></svg></span><span class="lbl">{{ perkara_menu.judul }}</span></a>
+    {% endif %}
+    {% if saya.ok %}
+    <a href="{{ url_for('daftar', personel=saya.id) }}"{% if request.endpoint == 'daftar' and saya_saja %} aria-current="page"{% endif %}><span class="ic"><svg viewBox="0 0 24 24"><path d="M7 3h10v18H7z"/><circle class="g" cx="12" cy="10" r="2"/><path d="M9.5 16h5"/></svg></span><span class="lbl">Laporan Saya</span></a>
+    {% if perkara_menu and perkara_menu.milik %}
+    <div class="baris-sub">
+      <a class="judul" aria-current="page" title="{{ perkara_menu.judul }}" href="{{ url_for('detail', p=perkara_menu.path) }}"><span class="ic"><svg viewBox="0 0 24 24"><path d="M8 4h8v16H8z"/><path class="g" d="M8 9h8"/></svg></span><span class="lbl">{{ perkara_menu.judul }}</span></a>
+    </div>
+    {% endif %}
+    {% endif %}
+    {# Langkah K206: Penyelesaian Perkara = Daftar Laporan yang sudah selesai saja #}
+    <a href="{{ url_for('daftar', selesai=1) }}"{% if request.endpoint == 'daftar' and request.args.get('selesai') == '1' %} aria-current="page"{% endif %}><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path class="g" d="M8.5 12.2l2.5 2.5 4.5-5"/></svg></span><span class="lbl">Penyelesaian Perkara</span></a>
+  </div>
+</div>

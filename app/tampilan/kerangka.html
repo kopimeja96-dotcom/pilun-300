@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block judul %}PILUN{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='pilun.css', v='k234') }}">
+</head>
+<body>
+<div class="bg"></div>
+<div class="shell">
+  <aside class="glass side k210-buka">
+    <div class="logo">
+      <div class="cube"><svg viewBox="0 0 120 120" aria-hidden="true"><path class="g" d="M18 44 A42 42 0 0 1 102 44"/><path d="M26 44 A34 34 0 0 1 94 44"/><path d="M18 47 H102"/><path class="p" d="M28 96 V56 M44 96 V56 M60 96 V56 M76 96 V56 M92 96 V56"/><path d="M18 104 H102"/><path class="g" d="M24 113 H96"/></svg></div>
+      <div><b>PILUN</b><small>Pengelola Perkara</small></div>
+    </div>
+    <nav class="menu" aria-label="Menu utama">
+      <a href="{{ url_for('dashboard') }}"{% if request.endpoint == 'dashboard' %} aria-current="page"{% endif %}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0"/><path class="g" d="M12 16l4-5"/><path d="M3 20h18"/></svg></span>DASHBOARD</a>
+      {# Langkah K191: menu DASHBOARD KANIT untuk Kanit, Operator, Kasat, KBO, dan Pengelola. #}
+      {% if kanit_menu %}<a href="/dashboard-kanit"{% if request.endpoint == 'dashboard_kanit' %} aria-current="page"{% endif %}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18v-5M12 18V8M18 18v-8"/><path class="g" d="M4 21h16"/></svg></span>DASHBOARD KANIT</a>{% endif %}
+
+      {# Langkah K144: menu Perkara bisa dibuka/tutup. Sub menu (Perkara Saya + judul) muncul saat dibuka. #}
+      {% set _aktif_perkara = request.endpoint == 'daftar' or request.endpoint in ('detail','edit','kelola','hapus','isian') %}
+      <details class="menu-perkara"{% if perkara_buka %} open{% endif %}>
+        <summary><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18H7z"/><path class="g" d="M10 8h4"/><path d="M10 12h4M10 16h4"/></svg></span>LAPORAN</summary>
+        {% include "menu_sub_perkara.html" %}
+      </details>
+      {# Langkah K188: menu BUAT DOKUMEN BEBAS untuk semua akun aktif. Tampil hanya bila modulnya dimuat. #}
+      {% if saya.ok and config.get('PILUN_BEBAS') %}<a href="/bebas"{% if (request.path or '').startswith('/bebas') %} aria-current="page"{% endif %}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10v17H5z"/><path d="M8 9h4"/><path class="g" d="M12 17l8-8"/></svg></span>BUAT DOKUMEN BEBAS</a>{% endif %}
+      {# Langkah K169: menu Developer bisa dibuka/tutup, dengan sub menu. Hanya pengelola. #}
+      {% if saya.ok and 'pengelola' in saya.peran and (config.get('PILUN_AKUN') or config.get('PILUN_TP')) %}{# Langkah K177: menu Developer hanya tampil bila modul developer dimuat #}
+      {% set _jalur = request.path or '' %}
+      <details class="menu-perkara"{% if _jalur.startswith('/developer') %} open{% endif %}>
+        <summary><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/><path class="g" d="M13.5 5l-3 14"/></svg></span>DEVELOPER</summary>
+        <div class="sub">
+          <a href="{{ url_for('developer') }}"{% if request.endpoint == 'developer' %} aria-current="page"{% endif %}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 2.5-6h3"/><circle class="g" cx="21" cy="12" r="1"/></svg></span><span class="lbl">Status Sistem</span></a>
+          {% if config.get('PILUN_AKUN') %}<a href="/developer/akun/"{% if _jalur.startswith('/developer/akun') %} aria-current="page"{% endif %}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path class="g" d="M12 12h9M17 12v3M20 12v2"/></svg></span><span class="lbl">Aktivasi Akun</span></a>{% endif %}
+          {% if config.get('PILUN_TP') %}<a href="/developer/tindak-pidana/"{% if _jalur.startswith('/developer/tindak-pidana') %} aria-current="page"{% endif %}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10"/><path class="g" d="M5 8h14"/><path d="M5 8l-2 5a2.5 2.5 0 0 0 4 0zM19 8l-2 5a2.5 2.5 0 0 0 4 0z"/></svg></span><span class="lbl">Tindak Pidana</span></a>{% endif %}
+          {# Langkah K197: halaman Data Lama (sinkron spreadsheet dan pemasangan penyidik). Hanya pengelola. #}
+          {% if config.get('PILUN_LAMA_KELOLA') %}<a href="/developer/data-lama/"{% if _jalur.startswith('/developer/data-lama') %} aria-current="page"{% endif %}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v11H4z"/><path d="M3 5h18v4H3z"/><path class="g" d="M10 13h4"/></svg></span><span class="lbl">Data Lama</span></a>{% endif %}
+          {# Langkah K236: halaman Sinkron Spreadsheet (pilun_sinkron.py). Hanya pengelola. #}{% if config.get('PILUN_SINKRON') %}<a href="/developer/sinkron/"{% if _jalur.startswith('/developer/sinkron') %} aria-current="page"{% endif %}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0 1 12-4l2 2"/><path d="M19 13a7 7 0 0 1-12 4l-2-2"/><path class="g" d="M19 4v5h-5M5 20v-5h5"/></svg></span><span class="lbl">Sinkron Spreadsheet</span></a>{% endif %}
+        </div>
+      </details>
+      {% endif %}
+    </nav>
+    {% if saya.ok %}<div class="me k212-me"><span class="k212-bulat" aria-hidden="true">{{ ((saya_nama or saya.id)|string|trim)[:1]|upper }}</span><span class="k212-ket"><b>{{ saya_nama or saya.id }}</b>{{ saya.unit or 'lintas unit' }} &middot; {{ saya.peran|join(', ') }} &middot; <a href="/keluar">Keluar</a></span></div>
+    {% else %}<div class="me buruk"><b>Pemakai tidak dikenal</b>{{ saya.ket }}</div>{% endif %}
+  </aside>
+  <main class="glass main">
+{% block isi %}{% endblock %}
+  </main>
+</div>
+{# Langkah K171: semua dropdown bisa diketik untuk mencari. Hapus baris di bawah ini untuk mematikannya. #}
+<script src="{{ url_for('static', filename='pilun_cari.js', v='k210') }}" defer></script>
+<script src="{{ url_for('static', filename='pilun_menu.js', v='k228') }}" defer></script>
+<script src="{{ url_for('static', filename='pilun_panggung.js', v='k229') }}" defer></script>
+</body>
+</html>

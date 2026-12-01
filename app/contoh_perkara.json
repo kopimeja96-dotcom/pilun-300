@@ -1,0 +1,145 @@
+{
+  "perkara": {
+    "asal_lp": "SPKT POLRES MALANG",
+    "pasal": "Pasal 378 KUHP",
+    "jenis_pidana": "penipuan",
+    "uraian_pidana": "penipuan sebagaimana dimaksud dalam Pasal 378 KUHP",
+    "tempat_kejadian": "Kab. Malang",
+    "alamat_kantor": "Jl. Ahmad Yani No. 1 Kepanjen, Kab. Malang",
+    "pn": "Pengadilan Negeri Kepanjen",
+    "tempat_tahanan": "Rutan Polres Malang",
+    "lama_tahanan": "20",
+    "ruang_pemeriksaan": "Ruang Unit II Satreskrim",
+    "tempat_sita": "Kepanjen, Kab. Malang",
+    "barang_bukti": "a. 1 (satu) unit handphone merk X;\nb. 1 (satu) lembar bukti transfer."
+  },
+  "pelapor": {
+    "pelapor_sapaan": "Sdri.",
+    "pelapor_nama": "NAMA PELAPOR",
+    "pelapor_alamat": "Dsn. A, Ds. B, Kec. C, Kab. Malang",
+    "pelapor_hp": "0813-0000-0000"
+  },
+  "terlapor": {
+    "terlapor_nama": "NAMA TERLAPOR",
+    "terlapor_nik": "3507000000000001",
+    "terlapor_jk": "Laki-laki",
+    "terlapor_ttl": "Malang, 1 Januari 1990",
+    "terlapor_pekerjaan": "Swasta",
+    "terlapor_agama": "Islam",
+    "terlapor_kewarganegaraan": "Indonesia",
+    "terlapor_alamat": "Ds. D, Kec. E, Kab. Malang"
+  },
+  "tersangka": {
+    "tersangka_nama": "NAMA TERLAPOR",
+    "tersangka_nik": "3507000000000001",
+    "tersangka_jk": "Laki-laki",
+    "tersangka_ttl": "Malang, 1 Januari 1990",
+    "tersangka_pekerjaan": "Swasta",
+    "tersangka_agama": "Islam",
+    "tersangka_kewarganegaraan": "Indonesia",
+    "tersangka_alamat": "Ds. D, Kec. E, Kab. Malang"
+  },
+  "saksi": {
+    "saksi_ke": "1",
+    "saksi_nama": "NAMA SAKSI",
+    "saksi_alamat": "Ds. F, Kab. Malang",
+    "saksi_pekerjaan": "Swasta",
+    "pukul_panggilan": "09.00"
+  },
+  "pemilik": {
+    "pemilik_nama": "NAMA PEMILIK BB",
+    "pemilik_nik": "3507000000000002",
+    "pemilik_ttl": "Malang, 2 Februari 1992",
+    "pemilik_agama": "Islam",
+    "pemilik_jk": "Perempuan",
+    "pemilik_kewarganegaraan": "Indonesia",
+    "pemilik_pendidikan": "SMA",
+    "pemilik_pekerjaan": "Wiraswasta",
+    "pemilik_alamat": "Ds. G, Kab. Malang",
+    "pemilik_hp": "0815-0000-0000"
+  },
+  "undangan": {
+    "pihak_nama": "NAMA PELAPOR",
+    "pihak_alamat": "Dsn. A, Ds. B, Kec. C, Kab. Malang",
+    "pihak_hp": "0813-0000-0000",
+    "pukul_undangan": "10.00",
+    "tempat_undangan": "Ruang Unit II Satreskrim Polres Malang"
+  },
+  "ba": {
+    "tanggal_ba": "2026-11-14",
+    "pukul_ba": "10.00"
+  },
+  "tim": {
+    "kasat": "kasat",
+    "penyidik": "kanit2",
+    "pembantu1": "irfan",
+    "pembantu2": "anggota2",
+    "saksi1": "irfan",
+    "saksi2": "anggota2"
+  },
+  "nomor": {
+    "lp": "123",
+    "sp_kap": "45",
+    "spgl": "150",
+    "sp_sidik": "77",
+    "sp_sita": "88",
+    "sp_gas_lidik": "31",
+    "sp_lidik": "30",
+    "sp_gas": "78",
+    "tap_tsk": "12",
+    "spdp": "79",
+    "undangan": "101",
+    "pemb_tap_tsk": "13",
+    "sp2hp": "55",
+    "persetujuan_sita": "44",
+    "pemb_kap": "21",
+    "pemb_han": "22",
+    "stp": "60",
+    "sp_han": "46"
+  },
+  "tanggal": {
+    "lp": "2026-11-02",
+    "kejadian": "2026-10-20",
+    "panggilan": "2026-11-20",
+    "undangan": "2026-11-18",
+    "mulai_tahan": "2026-11-14",
+    "gelar": "2026-11-12",
+    "resume": "2026-11-13",
+    "kap": "2026-11-14",
+    "ba_sita": "2026-11-10",
+    "sp_lidik": "2026-11-14",
+    "sp_sidik": "2026-11-14",
+    "sp_sita": "2026-11-14",
+    "tap_tsk": "2026-11-14",
+    "sp_kap": "2026-11-14",
+    "sp_han": "2026-11-14",
+    "stp": "2026-11-14"
+  },
+  "berulang": {
+    "panggilan": [
+      {
+        "file": "02 Sidik/Surat Panggilan Saksi sdr. NAMA SAKSI v2.docx",
+        "label": "NAMA SAKSI",
+        "tanggal": "2026-11-15",
+        "nomor": "151"
+      }
+    ]
+  },
+  "kelola": {
+    "unit": "Unit II",
+    "penyidik_utama": "kanit2",
+    "anggota": [
+      "kanit2",
+      "irfan",
+      "anggota2"
+    ],
+    "riwayat": [
+      {
+        "waktu": "2026-11-15 08:30",
+        "oleh": "kanit2",
+        "aksi": "perkara dibuat"
+      }
+    ],
+    "status": "tersangka"
+  }
+}

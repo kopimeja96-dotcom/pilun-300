@@ -1,0 +1,130 @@
+{
+  "perkara": {
+    "asal_lp": "",
+    "pasal": "",
+    "jenis_pidana": "",
+    "uraian_pidana": "",
+    "tempat_kejadian": "",
+    "alamat_kantor": "",
+    "pn": "",
+    "tempat_tahanan": "",
+    "lama_tahanan": "",
+    "ruang_pemeriksaan": "",
+    "tempat_sita": "",
+    "barang_bukti": ""
+  },
+  "pelapor": {
+    "jenis_dasar": "LP",
+    "pengadu": "",
+    "pelapor_sapaan": "",
+    "pelapor_nama": "",
+    "pelapor_alamat": "",
+    "pelapor_hp": ""
+  },
+  "terlapor": {
+    "terlapor_nama": "",
+    "terlapor_nik": "",
+    "terlapor_jk": "",
+    "terlapor_ttl": "",
+    "terlapor_pekerjaan": "",
+    "terlapor_agama": "",
+    "terlapor_kewarganegaraan": "",
+    "terlapor_alamat": ""
+  },
+  "tersangka": {
+    "tersangka_nama": "",
+    "tersangka_nik": "",
+    "tersangka_jk": "",
+    "tersangka_ttl": "",
+    "tersangka_pekerjaan": "",
+    "tersangka_agama": "",
+    "tersangka_kewarganegaraan": "",
+    "tersangka_alamat": ""
+  },
+  "saksi": {
+    "saksi_ke": "",
+    "saksi_nama": "",
+    "saksi_alamat": "",
+    "saksi_pekerjaan": "",
+    "pukul_panggilan": ""
+  },
+  "pemilik": {
+    "pemilik_nama": "",
+    "pemilik_nik": "",
+    "pemilik_ttl": "",
+    "pemilik_agama": "",
+    "pemilik_jk": "",
+    "pemilik_kewarganegaraan": "",
+    "pemilik_pendidikan": "",
+    "pemilik_pekerjaan": "",
+    "pemilik_alamat": "",
+    "pemilik_hp": ""
+  },
+  "undangan": {
+    "pihak_nama": "",
+    "pihak_alamat": "",
+    "pihak_hp": "",
+    "pukul_undangan": "",
+    "tempat_undangan": ""
+  },
+  "ba": {
+    "tanggal_ba": "",
+    "pukul_ba": ""
+  },
+  "tim": {
+    "kasat": "",
+    "penyidik": "",
+    "pembantu1": "",
+    "pembantu2": "",
+    "saksi1": "",
+    "saksi2": ""
+  },
+  "nomor": {
+    "lp": "",
+    "sp_kap": "",
+    "spgl": "",
+    "sp_sidik": "",
+    "sp_sita": "",
+    "sp_gas_lidik": "",
+    "sp_lidik": "",
+    "sp_gas": "",
+    "tap_tsk": "",
+    "spdp": "",
+    "undangan": "",
+    "pemb_tap_tsk": "",
+    "sp2hp": "",
+    "persetujuan_sita": "",
+    "pemb_kap": "",
+    "pemb_han": "",
+    "stp": "",
+    "sp_han": ""
+  },
+  "tanggal": {
+    "lp": "",
+    "kejadian": "",
+    "panggilan": "",
+    "undangan": "",
+    "mulai_tahan": "",
+    "gelar": "",
+    "resume": "",
+    "kap": "",
+    "ba_sita": "",
+    "sp_lidik": "",
+    "sp_sidik": "",
+    "sp_sita": "",
+    "tap_tsk": "",
+    "sp_kap": "",
+    "sp_han": "",
+    "stp": ""
+  },
+  "berulang": {
+    "panggilan": []
+  },
+  "kelola": {
+    "unit": "",
+    "penyidik_utama": "",
+    "anggota": [],
+    "riwayat": [],
+    "status": ""
+  }
+}

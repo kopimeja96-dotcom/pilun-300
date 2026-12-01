@@ -1,0 +1,29 @@
+{# Langkah K136 (21 Nov 2026): panel arsip (hapus) perkara. Hanya Kasat dan pengelola. #}
+<div class="panel-hapus">
+  <div class="modal-kepala">
+    <div>
+      <h2>Hapus perkara {{ label }}</h2>
+      <div class="kecil">Perkara <b>tidak dihapus permanen</b>. Foldernya dipindahkan ke folder arsip dan bisa dipulihkan.</div>
+    </div>
+    <button type="button" data-tutup-panel aria-label="Tutup">&times;</button>
+  </div>
+  <div class="modal-isi">
+    <table class="kecil" style="width:100%;border-collapse:collapse;margin-bottom:12px">
+      <tr><td style="padding:3px 0">Perkara</td><td><b>{{ label }}</b></td></tr>
+      <tr><td style="padding:3px 0">Unit</td><td>{{ kl.get('unit','-') or '-' }}</td></tr>
+      <tr><td style="padding:3px 0">Status</td><td>{{ kl.get('status','-') }}</td></tr>
+      <tr><td style="padding:3px 0">Dokumen di dalamnya</td><td>{{ docx }} berkas .docx (ikut dipindah)</td></tr>
+      <tr><td style="padding:3px 0">Dipindah ke</td><td><span class="kecil">{{ tujuan }}</span></td></tr>
+    </table>
+    <form method="post" action="{{ url_for('hapus') }}">
+      <input type="hidden" name="p" value="{{ p }}">
+      <label class="pilih"><input type="checkbox" name="yakin" value="hapus">
+        <span>Saya yakin mengarsipkan perkara ini beserta seluruh dokumennya.</span></label>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button type="submit" class="utama">Arsipkan perkara</button>
+        <button type="button" data-tutup-panel>Batal</button>
+      </div>
+    </form>
+    <div class="kecil" style="margin-top:10px">Untuk memulihkan: pindahkan kembali foldernya dari folder arsip ke <code>perkara\&lt;tahun&gt;\</code>, lalu klik <b>Segarkan indeks</b>.</div>
+  </div>
+</div>

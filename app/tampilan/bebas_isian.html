@@ -1,0 +1,35 @@
+{# Langkah K188 (22 Nov 2026): isi pop-up BUAT DOKUMEN BEBAS, dimuat dari bebas.html #}
+{% set lewati = ['nomor__lp', 'tanggal__lp', 'pelapor__jenis_dasar', 'pelapor__pengadu'] %}
+<section data-langkah data-judul="Dasar laporan dan tim">
+  <label class="isian"><span>Keterangan singkat (untuk mencari lagi nanti)</span><input class="isi" name="ket" maxlength="120" value="{{ ket }}" placeholder="mis. nama pelapor atau perkaranya"></label>
+  <label class="isian"><span>Jenis dasar</span><select class="isi" name="jenis_dasar">{% for v, n in jenis %}<option value="{{ v }}"{% if v == jd %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+  <label class="isian"><span>Nama pengadu (hanya untuk Pengaduan)</span><input class="isi" name="pengadu" maxlength="120" value="{{ pengadu }}" placeholder="boleh kosong"></label>
+  <label class="isian"><span>Nomor laporan</span><input class="isi" name="no_lp" maxlength="60" value="{{ no_lp }}" placeholder="boleh kosong"></label>
+  <label class="isian"><span>Tanggal laporan</span><input class="isi" type="date" name="tgl_lp" value="{{ tgl_lp }}"></label>
+  {% if tim_pilih %}
+  <label class="isian"><span>Penyidik pembantu</span>
+    <select class="isi" name="pembantu1"><option value="">(belum dipilih)</option>{% for u, grup in calon %}<optgroup label="{{ u }}">{% for i, n in grup %}<option value="{{ i }}">{{ n }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+  </label>
+  {% if not calon %}<div class="kecil">Tidak ada calon penyidik pembantu yang bisa dipilih; bagian itu akan kosong di dokumen.</div>{% endif %}
+  {% endif %}
+  <div class="kecil">Tim: {{ tim_teks }}</div>
+</section>
+{% for L in langkah %}
+<section data-langkah data-judul="{{ L.judul|capitalize }}" hidden>
+  <div class="kecil">Hanya isian yang dipakai dokumen yang dicentang. Nomor, hari, bulan, tahun, dan tanggal surat diisi PILUN sendiri. Isian berwarna emas masih kosong.</div>
+  {% for sec, isi in L.bagian %}
+  {% set baris = isi|rejectattr('nama', 'in', lewati)|list %}
+  {% if baris %}
+  <details class="grup-edit" open><summary>{{ sec|replace('_', ' ')|capitalize }}</summary>
+    {% for x in baris %}
+    <label class="isian{% if x.kosong %} kosong{% endif %}"><span>{{ x.label }}</span>
+      {% if x.tipe == 'pilih' %}<select class="isi" name="{{ x.nama }}" onchange="this.parentNode.classList.toggle('kosong',!this.value)"><option value="">(belum dipilih)</option>{% if x.asing %}<option value="{{ x.v }}" selected>{{ x.v }} (isi sekarang)</option>{% endif %}{% for u, grup in x.pilihan %}<optgroup label="{{ u }}">{% for i, n in grup %}<option value="{{ i }}"{% if i == x.v and not x.asing %} selected{% endif %}>{{ n }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+      {% elif x.banyak %}<textarea class="isi" name="{{ x.nama }}" rows="{{ x.v.splitlines()|length + 1 }}" placeholder="belum diisi">{{ x.v }}</textarea>
+      {% else %}<input class="isi" oninput="this.parentNode.classList.toggle('kosong',!this.value)" type="{{ x.tipe }}" name="{{ x.nama }}" value="{{ x.v }}" placeholder="{% if x.k == 'lama_tahanan' %}Masukkan Hanya Angka{% else %}belum diisi{% endif %}">{% endif %}
+    </label>
+    {% endfor %}
+  </details>
+  {% endif %}
+  {% endfor %}
+</section>
+{% endfor %}

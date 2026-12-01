@@ -1,0 +1,27 @@
+{
+  "alias": {
+    "tanggal_sp_gas_lidik": "tanggal_sp_lidik",
+    "tanggal_pengaduan": "tanggal_lp",
+    "tanggal_sp_gas": "tanggal_sp_sidik",
+    "tanggal_spdp": "tanggal_sp_sidik"
+  },
+  "mode_ba": [
+    "tanggal_ba"
+  ],
+  "hitung": [
+    {
+      "hasil": "tanggal_akhir_sp_kap",
+      "dari": "tanggal_surat",
+      "tambah_hari": 1
+    },
+    {
+      "hasil": "tanggal_akhir_tahan",
+      "dari": "tanggal_mulai_tahan",
+      "tambah_hari": "lama_tahanan",
+      "kurang": 1
+    }
+  ],
+  "huruf": [
+    "lama_tahanan"
+  ]
+}

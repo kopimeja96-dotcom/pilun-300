@@ -1,0 +1,84 @@
+{% extends "kerangka.html" %}
+{% block judul %}PILUN &mdash; DASHBOARD KANIT{% endblock %}
+{% block isi %}
+<div class="kepala-hal">
+  <div>
+    <h1 class="k211-judul">Dashboard <em>Kanit</em></h1>
+    <div class="sub">Unit <b>{{ unit or '-' }}</b> &middot; per {{ waktu }} &middot; {{ total }} perkara</div>
+  </div>
+  <div class="bar">
+    <form method="get" id="dk_form" class="dk-alat">
+      <input type="hidden" name="bln" value="{{ bln }}">
+      {% if pilih %}<label>Unit: <select name="unit" onchange="this.form.submit()">{% for u in units %}<option value="{{ u }}"{% if u == unit %} selected{% endif %}>{{ u }}</option>{% endfor %}</select></label>{% endif %}
+    </form>
+  </div>
+</div>
+{# Langkah K208: gaya pindah ke static/pilun.css (.dk-*). #}
+{# Langkah K196: tombol hitung arsip data lama. #}
+{% if arsip_tombol is defined %}{{ arsip_tombol() }}{% endif %}
+{% if not unit %}<div class="salah">Belum ada unit yang bisa ditampilkan.</div>{% endif %}
+
+<div class="dk-kartu">
+  {% for lbl, n, href, perhatian in kartu %}<a href="{{ href }}"{% if perhatian %} class="perhatian"{% endif %}><div class="angka">{{ n }}</div><div class="lbl">{{ lbl }}</div></a>{% endfor %}
+  {# Langkah K206: kartu SELRA #}
+  {% if selra %}{{ selra }}{% endif %}
+</div>
+
+<div class="dk-dua">
+<div class="dk-panel">
+  <h2>Perkara per penyidik</h2>
+  <div class="dk-alat"><label><input type="checkbox" name="selesai" value="1" form="dk_form" onchange="this.form.submit()"{% if selesai %} checked{% endif %}> Ikut hitung yang sudah selesai</label>
+  <span class="kecil">Klik batang untuk membuka perkaranya di Daftar Laporan.</span></div>
+  {% for b in batang %}
+  <a class="dk-baris" href="{{ b.href }}" title="Buka perkara yang ditangani {{ b.nama }}"><span>{{ b.nama }}</span><span class="dk-jalur"><span class="dk-isi" style="width:{{ b.persen }}%"></span></span><span class="dk-n">{{ b.n }}</span></a>
+  {% else %}<div class="kecil">Belum ada penyidik pembantu aktif di unit ini.</div>{% endfor %}
+</div>
+
+<div class="dk-panel">
+  <h2>Tren tindak pidana</h2>
+  <div class="kecil">{{ rentang }} &middot; {{ tren.jumlah }} laporan, menurut tanggal laporan</div>
+  <div class="dk-alat">
+    <span class="dk-pilgrup">{% for n, href, aktif in pra %}<a class="dk-pil{% if aktif %} aktif{% endif %}" href="{{ href }}">{{ n }} bulan</a>{% endfor %}</span>
+    <label>dari <input type="month" name="dari" form="dk_form" value="{{ dari }}"></label>
+    <label>sampai <input type="month" name="sampai" form="dk_form" value="{{ sampai }}"></label>
+    <button type="submit" form="dk_form">Tampilkan</button>
+  </div>
+  <svg class="dk-svg" viewBox="0 0 720 196" role="img" aria-label="Tren tindak pidana per bulan">
+    {% for y, g in tren.garis %}<line class="dk-grid" x1="34" x2="710" y1="{{ y }}" y2="{{ y }}"></line><text class="dk-teks" x="29" y="{{ y + 3 }}" text-anchor="end">{{ g }}</text>{% endfor %}
+    {% for k in tren.kotak %}<rect class="dk-kotak" x="{{ k.x }}" y="{{ k.y }}" width="{{ k.w }}" height="{{ k.h }}" fill="{{ k.warna }}"><title>{{ k.judul }}</title></rect>{% endfor %}
+    {% for x, y, n in tren.angka %}<text class="dk-teks dk-tebal" x="{{ x }}" y="{{ y }}" text-anchor="middle">{{ n }}</text>{% endfor %}
+    {% for x, t in tren.label %}<text class="dk-teks" x="{{ x }}" y="190" text-anchor="middle">{{ t }}</text>{% endfor %}
+  </svg>
+  {% if tren.legenda %}<div class="dk-legenda">{% for nama, warna, n in tren.legenda %}<span><i style="background:{{ warna }}"></i>{{ nama }} ({{ n }})</span>{% endfor %}</div>
+  {% else %}<div class="kecil">Tidak ada laporan pada rentang ini.</div>{% endif %}
+  {% if tren.tanpa %}<div class="kecil" style="margin-top:6px">{{ tren.tanpa }} perkara tanpa tanggal laporan tidak masuk grafik.</div>{% endif %}
+</div>
+</div>
+<script>
+/* K223: angka menghitung naik dan urutan kolom grafik */
+(function(){
+  if(!window.matchMedia||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var each=Array.prototype.forEach,xs=[];
+  var kotak=document.querySelectorAll('.dk-svg .dk-kotak');
+  each.call(kotak,function(r){var x=r.getAttribute('x');if(xs.indexOf(x)<0)xs.push(x);});
+  xs.sort(function(a,b){return a-b;});
+  each.call(kotak,function(r){r.style.setProperty('--k223-i',Math.min(xs.indexOf(r.getAttribute('x')),12));});
+  each.call(document.querySelectorAll('.dk-svg .dk-tebal'),function(t,i){t.style.setProperty('--k223-i',Math.min(i,12));});
+  each.call(document.querySelectorAll('.dk-kartu .angka, .dk-kartu .selra-kartu a>div:first-child'),function(el){
+    var asli=el.textContent,m=/^\s*(\d{1,6})(\s*%?)\s*$/.exec(asli);
+    if(!m||el.children.length||!+m[1])return;
+    var n=+m[1],akhir=m[2],t0=null,selesai=false;
+    function tutup(){if(!selesai){selesai=true;el.textContent=asli;}}
+    function langkah(t){
+      if(selesai)return;
+      if(!t0)t0=t;
+      var p=Math.min(1,(t-t0)/600),e=1-Math.pow(1-p,3);
+      if(p<1){el.textContent=Math.round(n*e)+akhir;requestAnimationFrame(langkah);}else{tutup();}
+    }
+    el.textContent='0'+akhir;
+    setTimeout(function(){requestAnimationFrame(langkah);},240);
+    setTimeout(tutup,1500);
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{# Langkah HC: isi panel Kelola (turun dari atas) #}
+<div class="panel-kepala"><div><h2 id="jdl_kelola">Kelola perkara &mdash; {{ label }}</h2>
+<div class="kecil">Status: <b>{{ kl.get('status','') }}</b> &middot; {{ kl.get('unit','') }} &middot; penyidik utama: <b>{{ kl.get('penyidik_utama','')|orang }}</b> &middot; anggota: {{ kl.get('anggota',[])|map('orang')|join(', ') }}<br>
+Perkara terkunci untuk Anda selama panel ini terbuka (maks. {{ menit }} menit). Setiap tindakan dicatat atas nama Anda; file lama dicadangkan otomatis.</div></div>
+<button type="button" class="tutup" data-tutup-kelola aria-label="Tutup">&times;</button></div>
+<div class="kelola-kisi">
+<section class="kartu-k"><h3>Ubah status</h3>
+<form method="post" action="{{ url_for('kelola') }}"><input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="panel" value="1"><input type="hidden" name="aksi" value="status">
+<select name="status">{% for st in daftar_status %}<option {% if st == kl.get('status') %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+<input name="ket" placeholder="Keterangan (opsional)">
+<button type="submit" class="utama">Ubah</button></form></section>
+<section class="kartu-k"><h3>Serah-terima penyidik utama</h3>
+<form method="post" action="{{ url_for('kelola') }}" data-tanya="Serahkan perkara ini ke penyidik utama yang dipilih?"><input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="panel" value="1"><input type="hidden" name="aksi" value="serah">
+<select name="ke">{% for u, grup in penyidik_grup %}<optgroup label="{{ u }}">{% for x in grup %}<option value="{{ x.id }}">{{ x.id|orang }}{% if x.id == kl.get('penyidik_utama') %} (sekarang){% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select>
+<input name="ket" placeholder="Keterangan (opsional)">
+<button type="submit" class="utama">Serahkan</button>
+<div class="kecil" style="flex-basis:100%">Jika penyidik baru dari <b>unit lain</b>:</div>
+<label class="pilih"><input type="radio" name="pindah" value="ya" checked> <span>Perkara <b>pindah</b> ke unit penyidik baru; dokumen berikutnya memakai unit baru</span></label>
+<label class="pilih"><input type="radio" name="pindah" value="tidak"> <span>Perkara <b>tetap</b> di {{ kl.get('unit','') }}</span></label></form>
+<div class="kecil">Penyidik baru otomatis masuk anggota; penyidik lama tetap anggota.</div></section>
+<section class="kartu-k"><h3>Anggota</h3>
+<form method="post" action="{{ url_for('kelola') }}"><input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="panel" value="1"><input type="hidden" name="aksi" value="tambah">
+<select name="id">{% for u, grup in penyidik_grup %}<optgroup label="{{ u }}">{% for x in grup if x.id not in kl.get('anggota',[]) %}<option value="{{ x.id }}">{{ x.id|orang }}</option>{% endfor %}</optgroup>{% endfor %}</select>
+<button type="submit">+ Tambah</button></form>
+<form method="post" action="{{ url_for('kelola') }}" data-tanya="Hapus anggota yang dipilih dari perkara ini?"><input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="panel" value="1"><input type="hidden" name="aksi" value="hapus">
+<select name="id">{% for a in kl.get('anggota',[]) %}<option value="{{ a }}">{{ a|orang }}</option>{% endfor %}</select>
+<button type="submit">&minus; Hapus</button></form>
+<div class="kecil">Penyidik utama tidak bisa dihapus dari anggota.</div></section>
+{# Langkah K267 (25 Nov 2026): toggle tulis ke spreadsheet; hanya LPM/SPM #}
+{% if k267_jenis in ('LPM', 'SPM') %}
+<section class="kartu-k" style="border:2px solid #c9a227"><h3>Spreadsheet DATA SELRA LPM</h3>
+<form method="post" action="{{ url_for('kelola') }}"><input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="panel" value="1"><input type="hidden" name="aksi" value="sheet">
+{% if kl.get('tulis_sheet') %}<input type="hidden" name="nyala" value="0">
+<span>Tulis ke spreadsheet: <b style="color:#1d6b3a">NYALA</b></span>
+<button type="submit">Matikan</button>
+{% else %}<input type="hidden" name="nyala" value="1">
+<span>Tulis ke spreadsheet: <b>MATI</b></span>
+<button type="submit" class="utama">Nyalakan</button>
+{% endif %}</form>
+<div class="kecil">Nyala: perkara masuk antrean halaman Sinkron Spreadsheet dan ditulis oleh pengelola. Mati: tidak ikut Sinkron; baris yang sudah tertulis di spreadsheet dibiarkan.</div></section>
+{% endif %}
+</div>

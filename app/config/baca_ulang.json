@@ -1,0 +1,24 @@
+{
+  "pola": {
+    "lp": "LP/B/\\s*(\\d+)\\s*/",
+    "sp_lidik": "SP\\.?\\s*Lidik/\\s*(\\d+)",
+    "sp_gas_lidik": "SP\\.?\\s*Gas\\.?\\s*Lidik/\\s*(\\d+)",
+    "sp_sidik": "SP\\.?\\s*Sidik/\\s*(\\d+)",
+    "sp_gas": "SP\\.?\\s*Gas/\\s*(\\d+)",
+    "spdp": "SPDP/\\s*(\\d+)",
+    "spgl": "S\\.?\\s*Pgl/\\s*(\\d+)",
+    "sp_kap": "SP\\.?\\s*Kap/\\s*(\\d+)",
+    "sp_han": "SP\\.?\\s*Han/\\s*(\\d+)",
+    "sp_sita": "SP\\.?\\s*Sita/\\s*(\\d+)",
+    "stp": "STP/\\s*(\\d+)",
+    "tap_tsk": "S\\.?\\s*Tap(?:\\.?\\s*Tsk)?/\\s*(\\d+)",
+    "surat": "Nomor\\s*:\\s*B/\\s*(\\d+)"
+  },
+  "konteks": {
+    "sp_kap": "SP\\.Kap/\\s{10}/",
+    "sp_han": "SP\\.Han/\\s{10}/",
+    "sp_sita": "SP\\.Sita/\\s{10}/",
+    "stp": "STP/\\s{10}/",
+    "spgl": "S\\.Pgl/\\s{10}/"
+  }
+}
