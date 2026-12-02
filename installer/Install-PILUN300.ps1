@@ -193,7 +193,7 @@ function Confirm-Drive {
 function Invoke-Robocopy([string]$dari, [string]$ke, [string[]]$opsi) {
   & robocopy $dari $ke @opsi /R:2 /W:2 /NFL /NDL /NP /NJH /NJS | Out-Null
   $rc = $LASTEXITCODE
-  Tulis "robocopy $dari -> $ke: kode $rc"
+  Tulis "robocopy $dari -> ${ke}: kode $rc"
   if ($rc -ge 8) { throw "Gagal menyalin $dari (robocopy kode $rc)." }
 }
 

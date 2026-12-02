@@ -6,7 +6,7 @@ import json
 import re
 import urllib.request
 
-VERSI = "0.3.0-uji"   # konstanta versi aplikasi berjalan — satu tempat, di sini.
+VERSI = "0.3.1-uji"   # konstanta versi aplikasi berjalan — satu tempat, di sini.
 REPO = "kopimeja96-dotcom/pilun-300"
 URL_RILIS = "https://github.com/%s/releases" % REPO
 URL_API = "https://api.github.com/repos/%s/releases?per_page=5" % REPO

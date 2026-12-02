@@ -11,7 +11,7 @@ import cek_versi as V  # noqa: E402
 
 class TestKonstanta(unittest.TestCase):
     def test_versi_tertanam(self):
-        self.assertEqual(V.VERSI, "0.3.0-uji")
+        self.assertEqual(V.VERSI, "0.3.1-uji")
 
     def test_url_rilis(self):
         self.assertEqual(V.URL_RILIS, "https://github.com/kopimeja96-dotcom/pilun-300/releases")
