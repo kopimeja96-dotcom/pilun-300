@@ -47,6 +47,8 @@
     {% else %}<div class="me buruk"><b>Pemakai tidak dikenal</b>{{ saya.ket }}</div>{% endif %}
   </aside>
   <main class="glass main">
+{# v0.3.0-uji: pemberitahuan versi baru (cek_versi.py) — pola .info yang sama dengan pemberitahuan lama. Pengguna bebas Perbarui atau Abaikan; tidak ada pembaruan paksa. #}
+{% if info_versi %}<div class="info"><span>Versi baru PILUN tersedia: <b>{{ info_versi.versi_baru }}</b>. Unduh dari halaman rilis GitHub, lalu pasang seperti biasa.</span><a href="{{ info_versi.url }}" target="_blank" rel="noopener"><button type="button" class="utama">Perbarui</button></a><a href="{{ url_for('versi_tutup') }}">Abaikan, tetap versi ini</a></div>{% endif %}
 {% block isi %}{% endblock %}
   </main>
 </div>

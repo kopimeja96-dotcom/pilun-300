@@ -8,6 +8,8 @@ Perkara terkunci untuk Anda selama panel ini terbuka (maks. {{ menit }} menit). 
 <form method="post" action="{{ url_for('kelola') }}"><input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="panel" value="1"><input type="hidden" name="aksi" value="status">
 <select name="status">{% for st in daftar_status %}<option {% if st == kl.get('status') %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
 <input name="ket" placeholder="Keterangan (opsional)">
+{# v0.3.0-uji: toggle buat dokumen SELRA (pola label.pilih yang sama dengan pilihan serah-terima di panel ini). Status selesai perkara aplikasi wajib lewat dokumen SELRA. #}
+<label class="pilih"><input type="checkbox" name="buat_selra" value="1" checked> <span>Buat <b>dokumen SELRA</b> juga &mdash; wajib bila status tujuan Henti Lidik / SP3 / RJ; formulir isian dokumen akan dibuka</span></label>
 <button type="submit" class="utama">Ubah</button></form></section>
 <section class="kartu-k"><h3>Serah-terima penyidik utama</h3>
 <form method="post" action="{{ url_for('kelola') }}" data-tanya="Serahkan perkara ini ke penyidik utama yang dipilih?"><input type="hidden" name="p" value="{{ p }}"><input type="hidden" name="panel" value="1"><input type="hidden" name="aksi" value="serah">

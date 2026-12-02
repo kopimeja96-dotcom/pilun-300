@@ -1,0 +1,7 @@
+;!@Install@!UTF-8!
+Title="PILUN Aplikasi 300"
+BeginPrompt="Pasang PILUN Aplikasi 300 ke komputer ini?\n\nKlik Yes untuk mulai pemasangan (tanpa hak admin)."
+ExtractTitle="PILUN Aplikasi 300"
+ExtractDialogText="Mengekstrak berkas pemasangan PILUN 300, mohon tunggu..."
+RunProgram="Install-PILUN300.bat"
+;!@InstallEnd@!

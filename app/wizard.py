@@ -18,6 +18,7 @@ Kedua berkas kredensial TIDAK PERNAH masuk repo/rilis.
 
 Jalankan:  python wizard.py            (dari folder aplikasi)
 Kode keluar: 0 = beres, 2 = folder PILUN tidak ditemukan/dibatalkan,
+             3 = Google Drive for Desktop tidak terpasang,
              6 = lokal.json yang ditulis tidak sah (tidak boleh terjadi).
 """
 import json
@@ -28,6 +29,65 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import cari_drive  # noqa: E402
+
+
+# --- Pemeriksaan Google Drive for Desktop (PILUN 300 v0.2) ---
+# Logika HARUS sama dengan Test-DriveTerpasang di Install-PILUN300.ps1.
+import glob
+import os
+
+KODE_KELUAR_DRIVE_TIDAK_ADA = 3  # dikenali Install-PILUN300.ps1
+
+PESAN_DRIVE_TIDAK_ADA = (
+    "Google Drive for Desktop tidak terpasang di laptop ini. "
+    "PILUN 300 membutuhkannya. Jalankan ulang Setup_PILUN300.exe dalam keadaan "
+    "tersambung internet untuk memasangnya."
+)
+
+
+def drive_terpasang() -> bool:
+    if sys.platform != "win32":
+        return True  # di luar cakupan (mis. VM bangun Linux): jangan blokir
+
+    import winreg
+
+    # 1) Berkas: <ProgramFiles>\Google\Drive File Stream\<versi>\GoogleDriveFS.exe
+    for pf in {os.environ.get("ProgramW6432"), os.environ.get("ProgramFiles")} - {None, ""}:
+        pola = os.path.join(pf, "Google", "Drive File Stream", "*", "GoogleDriveFS.exe")
+        if glob.glob(pola):
+            return True
+
+    # 2) Registri Uninstall: HKLM 64-bit, HKLM 32-bit, HKCU
+    jalur = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
+    akar = [
+        (winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_64KEY),
+        (winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_32KEY),
+        (winreg.HKEY_CURRENT_USER, 0),
+    ]
+    for hive, view in akar:
+        try:
+            k = winreg.OpenKey(hive, jalur, 0, winreg.KEY_READ | view)
+        except OSError:
+            continue
+        with k:
+            for i in range(winreg.QueryInfoKey(k)[0]):
+                try:
+                    with winreg.OpenKey(k, winreg.EnumKey(k, i)) as s:
+                        dn = str(winreg.QueryValueEx(s, "DisplayName")[0])
+                        pb = str(winreg.QueryValueEx(s, "Publisher")[0])
+                except OSError:
+                    continue
+                if dn.startswith("Google Drive") and "Google" in pb:
+                    return True
+    return False
+
+
+def pastikan_drive(tampilkan=print) -> bool:
+    """Panggil SEBELUM langkah login Drive. False = wizard harus berhenti dengan rapi."""
+    if drive_terpasang():
+        return True
+    tampilkan(PESAN_DRIVE_TIDAK_ADA)
+    return False
 
 
 def _validasi_oauth(path):
@@ -161,6 +221,8 @@ def jalankan(dasar, kandidat=None, pilih_rahasia=True, input_fn=input, out=print
 
 
 def main():
+    if not pastikan_drive():
+        sys.exit(KODE_KELUAR_DRIVE_TIDAK_ADA)
     return jalankan(Path(__file__).resolve().parent)
 
 

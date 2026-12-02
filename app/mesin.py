@@ -534,6 +534,14 @@ DOKUMEN_DEFAULT = [
   {"id":"sp_han","nama":"SP Han","template":"SP. HAN.docx","tahap":"03 Tersangka","nomor":{"no_sp_han":"sp_han"},"tanggal_simpan":"sp_han","butuh":["sp_kap"]},
   {"id":"ba_han","nama":"BA Penahanan","template":"BA PENAHANAN.docx","tahap":"03 Tersangka","butuh":["sp_han"]},
   {"id":"pemb_han","nama":"Pemberitahuan Han","template":"PEMBERITAHUAN HAN.docx","tahap":"03 Tersangka","nomor":{"no_surat":"pemb_han"},"butuh":["sp_han"]},
+  {"id":"sp_henti_lidik","nama":"SP Henti Lidik","template":"SP HENTI LIDIK.docx","tahap":"01 Lidik",
+   "nomor":{"no_sp_henti_lidik":"sp_henti_lidik","no_tap_henti_lidik":"tap_henti_lidik"},"tanggal_simpan":"sp_henti_lidik"},
+  {"id":"tap_henti_lidik","nama":"S.Tap Henti Lidik","template":"S. TAP HENTI LIDIK.docx","tahap":"01 Lidik",
+   "nomor":{"no_tap_henti_lidik":"tap_henti_lidik"},"tanggal_simpan":"tap_henti_lidik"},
+  {"id":"sp_henti_sidik","nama":"SP Henti Sidik","template":"SP HENTI SIDIK.docx","tahap":"02 Sidik",
+   "nomor":{"no_sp_henti_sidik":"sp_henti_sidik","no_tap_henti_sidik":"tap_henti_sidik"},"tanggal_simpan":"sp_henti_sidik"},
+  {"id":"tap_henti_sidik","nama":"S.Tap Henti Sidik","template":"S. TAP HENTI SIDIK.docx","tahap":"02 Sidik",
+   "nomor":{"no_tap_henti_sidik":"tap_henti_sidik"},"tanggal_simpan":"tap_henti_sidik"},
 ]
 TURUNAN_DEFAULT = {
   "mode_ba": ["tanggal_ba"],

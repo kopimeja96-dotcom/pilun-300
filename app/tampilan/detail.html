@@ -94,6 +94,9 @@
 {% else %}<button type="button" disabled title="{{ alasan_kerja }}">Edit data perkara</button>{% endif %}
 {% if boleh_kelola and not nonaktif %}<a href="{{ url_for('kelola', p=p) }}" id="buka_kelola"><button type="button">Kelola perkara</button></a>
 {% else %}<button type="button" disabled title="{{ alasan_kelola or alasan_kerja }}">Kelola perkara</button><span class="kecil">{{ alasan_kelola }}</span>{% endif %}
+{# v0.3.0-uji: Dokumen SELRA — tersedia di semua tahap (keputusan 5, pilihan A); pola tombol yang sama dengan Kelola perkara di atas. #}
+{% if boleh_kerja and not nonaktif %}<a href="{{ url_for('selra_dok', p=p) }}"><button type="button">Dokumen SELRA</button></a>
+{% else %}<button type="button" disabled title="{{ alasan_kerja }}">Dokumen SELRA</button>{% endif %}
 {# Langkah K136: arsip/hapus perkara, hanya Kasat dan pengelola #}
 {% if boleh_hapus and not nonaktif %}<a href="{{ url_for('hapus', p=p) }}" id="buka_hapus"><button type="button" class="bahaya">Hapus perkara</button></a>{% endif %}
 {% if boleh_tunjuk %}<button type="button" id="buka_tunjuk"{% if kl.get('status') == 'masuk' %} style="display:none"{% endif %}>{% if ganti_tunjuk %}Ganti penyidik pembantu{% else %}Tunjuk penyidik pembantu{% endif %}</button>

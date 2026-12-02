@@ -1,0 +1,45 @@
+{% extends "kerangka.html" %}
+{% block judul %}PILUN &mdash; Dokumen SELRA &mdash; {{ label }}{% endblock %}
+{% block isi %}
+{# v0.3.0-uji: formulir Dokumen SELRA. Pola ditiru dari panel Kelola (kelola_panel.html):
+   kepala panel-kepala, kisi kartu-k, pilihan label.pilih, tombol .utama, catatan .kecil,
+   dan kotak .pesan/.salah/.info yang sama dengan halaman perkara. #}
+<div class="panel-kepala"><div><h2>Dokumen SELRA &mdash; {{ label }}</h2>
+<div class="kecil">Status sekarang: <b>{{ kl.get('status','') }}</b> &middot; tahap terpilih otomatis: <b>{{ 'Sidik (SP3)' if tahap == 'sidik' else 'Lidik' }}</b> &middot; pasangan dokumen: <b>{{ nama_sp }}</b> + <b>{{ nama_tap }}</b><br>
+Pola nomor seri lama: {{ seri_sp }} dan {{ seri_tap }}. Dokumen dibuat &rarr; status perkara otomatis selesai; dokumen dibatalkan &rarr; status kembali seperti semula.</div></div>
+<a href="{{ url_for('detail', p=p) }}"><button type="button">Kembali ke perkara</button></a></div>
+{% if pesan %}<div class="pesan">{{ pesan }}</div>{% endif %}
+{% if salah %}<div class="salah">{{ salah }}</div>{% endif %}
+{% if selra.get('aktif') %}
+<div class="info"><span>Dokumen SELRA aktif untuk perkara ini: alasan <b>{{ selra.get('alasan_teks','') }}</b>, status berubah {{ selra.get('status_sebelum','') }} &rarr; <b>{{ selra.get('status_sesudah','') }}</b> oleh {{ selra.get('oleh','') }} ({{ selra.get('waktu','') }}).{% if selra.get('kesimpulan') %}<br>Kesimpulan: {{ selra.get('kesimpulan') }}{% endif %}</span>
+{% if boleh_kerja %}<form method="post" action="{{ url_for('selra_batal') }}" data-tanya="Batalkan dokumen SELRA? Status perkara kembali ke {{ selra.get('status_sebelum','') }}."><input type="hidden" name="p" value="{{ p }}"><button type="submit">Batalkan dokumen SELRA</button></form>{% endif %}</div>
+{% endif %}
+{% if not boleh_kerja %}<div class="salah">{{ alasan_kerja }}</div>{% endif %}
+<form method="post" action="{{ url_for('selra_buat') }}">
+<input type="hidden" name="p" value="{{ p }}">
+<div class="kelola-kisi">
+<section class="kartu-k"><h3>Alasan penyelesaian</h3>
+{% for a in alasan %}<label class="pilih"><input type="radio" name="alasan" value="{{ a.kode }}"{% if a.kode == 1 %} checked{% endif %}> <span>{% if a.kode == 10 %}Naik LP &mdash; <i>&hellip; {{ frasa_naik }}</i>{% else %}{{ a.teks }}{% endif %}</span></label>{% endfor %}
+<div class="kecil">Alasan 6 (keadilan restoratif) menghasilkan status RJ; alasan 1&ndash;5 dan 7&ndash;9 menghasilkan {{ 'SP3' if tahap == 'sidik' else 'Henti Lidik' }}; pilihan terakhir meningkatkan perkara ke penyidikan (Naik LP, tanpa berkas Word &mdash; hasilnya perubahan status + kesimpulan tercatat).</div>
+</section>
+<section class="kartu-k"><h3>Isian dokumen</h3>
+<label class="isian"><span>Nomor {{ nama_sp }} (angka saja, seri lama)</span><input class="isi" name="no_sp" value="{{ no_sp_lama }}" placeholder="belum diisi"></label>
+<label class="isian"><span>Nomor {{ nama_tap }} (angka saja, seri lama)</span><input class="isi" name="no_tap" value="{{ no_tap_lama }}" placeholder="belum diisi"></label>
+<label class="isian"><span>Tanggal dokumen</span><input class="isi" type="date" name="tanggal" value="{{ tgl_lama or hari_ini }}"></label>
+<label class="isian"><span>Alasan manual (hanya untuk pilihan Lain-lain)</span><input class="isi" name="alasan_manual" placeholder="tulis alasan sendiri"></label>
+<label class="isian"><span>Awalan kesimpulan gelar perkara (hanya untuk Naik LP)</span><input class="isi" name="konteks_gelar" placeholder="Berdasarkan hasil gelar perkara tanggal &hellip;"></label>
+<div class="kecil">Isian lain (nama pelapor/terlapor, tim, dasar LP) mengikuti data perkara seperti pembuatan dokumen lain. Isian kosong boleh dilengkapi belakangan; nomor yang kosong ditandai menyusul di dokumen.</div>
+</section>
+<section class="kartu-k"><h3>Tulis balik spreadsheet</h3>
+{% if jenis_dasar in ('LPM', 'SPM') %}
+<label class="pilih"><input type="checkbox" name="tulis_balik" value="1" checked> <span>Tulis balik hasil ke spreadsheet DATA SELRA (KET + warna) lewat antrean Sinkron Spreadsheet</span></label>
+<div class="kecil">Toggle ini default aktif. Penulisan sebenarnya tetap mengikuti penjaga salinan uji dan langkah pengelola di halaman Sinkron Spreadsheet.</div>
+{% else %}
+<div class="kecil">Perkara ini bukan LPM/SPM (jenis dasar: {{ jenis_dasar or '-' }}), jadi tidak ada tulis balik ke spreadsheet DATA SELRA LPM.</div>
+{% endif %}
+</section>
+</div>
+<div class="panel-kaki" style="margin-top:12px"><a href="{{ url_for('detail', p=p) }}"><button type="button">Batal</button></a>
+<button type="submit" class="utama"{% if not boleh_kerja %} disabled{% endif %}>Buat dokumen &amp; selesaikan perkara</button></div>
+</form>
+{% endblock %}

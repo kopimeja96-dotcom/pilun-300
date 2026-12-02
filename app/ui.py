@@ -584,7 +584,7 @@ def _label_daftar(jenis, no, tgl, label):
 # Aturan: penyidik pembantu (tim.pembantu1) kosong -> tampil "masuk" (= belum disposisi), kecuali perkara sudah selesai.
 # Pembantu sudah ada tetapi status tersimpan masih "masuk" -> tampil "lidik". Berkas perkara tidak diubah.
 _INGAT_PEMBANTU = {}
-_STATUS_SELESAI = ("tahap2", "henti_lidik", "sp3", "rj")
+_STATUS_SELESAI = ("tahap2", "henti_lidik", "sp3", "rj", "naik LP")
 
 def _ada_pembantu(path):
     """True/False: tim.pembantu1 terisi. None bila berkas tidak terbaca. Diingat selama berkas tidak berubah."""
@@ -644,7 +644,7 @@ def _ctx():
     saya_saja = request.endpoint == "daftar" and str(request.args.get("personel", "")) == str(s["id"]) and s["ok"]
     perkara_menu = None
     p = request.args.get("p", "")
-    if request.endpoint in ("detail", "edit", "kelola", "hapus", "isian") and p:
+    if request.endpoint in ("detail", "edit", "kelola", "hapus", "isian", "selra_dok") and p:
         try:
             P = json.load(open(p, encoding="utf-8"))
             judul = indeks.label(P)
@@ -659,7 +659,7 @@ def _ctx():
     if "menu_sub" in request.args:
         perkara_buka = request.args.get("menu_sub") == "1"
     else:
-        perkara_buka = request.endpoint in ("daftar", "detail", "edit", "kelola", "hapus", "isian")
+        perkara_buka = request.endpoint in ("daftar", "detail", "edit", "kelola", "hapus", "isian", "selra_dok")
     if perkara_buka and "menu_sub" not in request.args:
         perkara_buka = True
     # Langkah K145: rujukan tindak pidana untuk form perkara baru.
@@ -668,7 +668,7 @@ def _ctx():
             "saya_saja": saya_saja, "perkara_menu": perkara_menu, "perkara_buka": perkara_buka,
             "pilihan_pidana": _pil,
             "pilihan_unit": _unit_semua(_personel_aktif()), "saya_pimpinan": _pimpinan(s),   # Langkah K185
-            "pilihan_nama": {pi for pi, _ in _pil},
+            "pilihan_nama": {pi for pi, _ in _pil}, "info_versi": _info_versi_tampil(),   # v0.3.0-uji: banner versi baru
             "semua_pasal": {pa for _, ps in _pil for pa, _ in ps}}
 
 GAYA = """<style>
@@ -1807,6 +1807,12 @@ def kelola():
             return tampil("Status tidak dikenal.")
         if baru == K.get("status"):
             return tampil("Status tidak berubah; file tidak disentuh.")
+        # SELRA-DOK (v0.3.0-uji, keputusan 11): status selesai perkara dari aplikasi wajib
+        # lewat dokumen SELRA. Toggle "buat dokumen SELRA juga" di panel mengarahkan ke formulirnya.
+        if baru in _selra_dok.STATUS_SELESAI_SELRA and _selra_dok.wajib_dokumen(P) and not (P.get("selra") or {}).get("aktif"):
+            if request.form.get("buat_selra") == "1":
+                return redirect(url_for("selra_dok", p=p))
+            return tampil("Status %s untuk perkara dari aplikasi wajib dibuatkan dokumen SELRA. Centang 'Buat dokumen SELRA juga' lalu tekan Ubah, atau pakai tombol Dokumen SELRA di halaman perkara." % baru)
         _catat(P, oleh, f"status {K.get('status','')} -> {baru}{ekor}")
         K["status"] = baru
         pesan = f"Status diubah menjadi {baru}."
@@ -2190,6 +2196,129 @@ def isian_buat():
         indeks.bangun_indeks([CFG["perkara_dir"]])
     _lepas_kunci(p, s)
     return buat()   # pemeriksaan tahap dan dokumen dasar tetap dijalankan oleh buat()
+
+# ---------- Cek versi otomatis (v0.3.0-uji, cek_versi.py) ----------
+# Sekali cek per proses, dipicu permintaan pertama, berjalan di latar.
+# Hasil tampil sebagai banner .info di kerangka.html; gagal cek = diam (aplikasi tetap jalan).
+import threading as _threading_versi
+import cek_versi as _cek_versi
+_VERSI_INFO = {"mulai": False, "hasil": None}
+
+def _picu_cek_versi():
+    if _VERSI_INFO["mulai"]:
+        return
+    _VERSI_INFO["mulai"] = True
+    def _kerja_versi():
+        try:
+            _VERSI_INFO["hasil"] = _cek_versi.periksa()
+        except Exception:
+            _VERSI_INFO["hasil"] = None
+    _threading_versi.Thread(target=_kerja_versi, daemon=True).start()
+
+app.before_request(_picu_cek_versi)
+
+def _info_versi_tampil():
+    h = _VERSI_INFO.get("hasil") or {}
+    if h.get("ada_baru") and session.get("versi_diabaikan") != h.get("versi_baru"):
+        return h
+    return None
+
+@app.route("/versi/tutup")
+def versi_tutup():
+    h = _VERSI_INFO.get("hasil") or {}
+    if h.get("versi_baru"):
+        session["versi_diabaikan"] = h["versi_baru"]
+    return redirect(request.referrer or url_for("daftar"))
+
+# ---------- Dokumen SELRA (v0.3.0-uji, pilun_selra_dok.py) ----------
+import pilun_selra_dok as _selra_dok
+
+@app.route("/selra")
+def selra_dok():
+    p = request.args.get("p", "")
+    if not _path_sah(p):
+        abort(404)
+    P = json.load(open(p, encoding="utf-8"))
+    K = P.get("kelola", {}) or {}
+    s = _saya()
+    b_kerja, a_kerja = _boleh_kerja(s, K)
+    kunci = _baca_kunci(p)
+    if kunci and kunci.get("oleh") != s["id"]:
+        b_kerja, a_kerja = False, f"sedang dikerjakan oleh {_sebut(kunci['oleh'])} ({kunci['komputer']})"
+    tahap = _selra_dok.tahap_dari(P)
+    id_sp, id_tap = _selra_dok.pasangan(tahap)
+    kunci_nomor = {"lidik": ("sp_henti_lidik", "tap_henti_lidik"), "sidik": ("sp_henti_sidik", "tap_henti_sidik")}[tahap]
+    nomor, tanggal = P.get("nomor", {}) or {}, P.get("tanggal", {}) or {}
+    return render_template("selra_dok.html", p=p, label=indeks.label(P), kl=K, tahap=tahap,
+                           nama_sp=_selra_dok.NAMA_DOK[id_sp], nama_tap=_selra_dok.NAMA_DOK[id_tap],
+                           seri_sp=_selra_dok.nomor_sp(tahap, "…", "…", "…"),
+                           seri_tap=_selra_dok.nomor_tap(tahap, "…", "…", "…"),
+                           no_sp_lama=nomor.get(kunci_nomor[0], ""), no_tap_lama=nomor.get(kunci_nomor[1], ""),
+                           tgl_lama=tanggal.get(kunci_nomor[0], ""), hari_ini=_dt.date.today().isoformat(),
+                           alasan=_selra_dok.ALASAN, frasa_naik=_selra_dok.FRASA_NAIK,
+                           selra=P.get("selra") or {}, boleh_kerja=b_kerja, alasan_kerja=a_kerja,
+                           jenis_dasar=str((P.get("pelapor") or {}).get("jenis_dasar", "")).upper(),
+                           pesan=request.args.get("pesan", ""), salah=request.args.get("salah", ""))
+
+@app.route("/selra/buat", methods=["POST"])
+def selra_buat():
+    p = request.form.get("p", "")
+    P, tolak = _muat_kerja(p)
+    if tolak:
+        return tolak
+    s = _saya()
+    k = _kunci_orang_lain(p, s)
+    if k:
+        return _tolak_kunci(p, k)
+    try:
+        kode = int(request.form.get("alasan", ""))
+        _selra_dok.alasan(kode)
+    except (ValueError, _selra_dok.Tolak):
+        abort(400)
+    isian = {"no_sp": request.form.get("no_sp", "").strip(), "no_tap": request.form.get("no_tap", "").strip(),
+             "tanggal": request.form.get("tanggal", "").strip() or _dt.date.today().isoformat(),
+             "alasan_manual": request.form.get("alasan_manual", "").strip(),
+             "konteks_gelar": request.form.get("konteks_gelar", "").strip()}
+    import mesin
+    try:
+        hasil = _selra_dok.buat_dokumen(P, Path(p).parent, kode, isian, mesin.TPL_DIR, _personel())
+    except _selra_dok.Tolak as e:
+        return redirect(url_for("selra_dok", p=p, salah="Dokumen SELRA tidak dibuat: %s." % e))
+    rec = _selra_dok.terapkan(P, kode, s["id"], time.strftime("%Y-%m-%d %H:%M"))
+    if kode == 10:
+        rec["kesimpulan"] = hasil.get("kesimpulan") or ""
+    K = P.setdefault("kelola", {})
+    # Keputusan 8: tulis balik spreadsheet bertoggle (default aktif). Perkara LPM/SPM masuk
+    # antrean Sinkron Spreadsheet (pilun_sinkron menulis KET + warna; penjaga SALINAN UJI utuh).
+    tb = ""
+    if request.form.get("tulis_balik") == "1" and str((P.get("pelapor") or {}).get("jenis_dasar", "")).upper() in ("LPM", "SPM"):
+        if K.get("tulis_sheet") is not True:
+            K["tulis_sheet"] = True
+            tb = " Tulis balik ke spreadsheet dinyalakan (antrean Sinkron Spreadsheet)."
+    _catat(P, s["id"], "dokumen SELRA: %s -> status %s" % (_selra_dok.alasan(kode)["teks"], rec["status_sesudah"]))
+    bak = _simpan_aman(p, P)
+    indeks.bangun_indeks([CFG["perkara_dir"]])
+    nama_berkas = ", ".join(Path(b).name for b in hasil["berkas"]) or "tanpa berkas Word (Naik LP)"
+    return redirect(url_for("detail", p=p, pesan="Dokumen SELRA dibuat: %s. Status kini %s.%s Cadangan: %s" % (nama_berkas, rec["status_sesudah"], tb, bak)))
+
+@app.route("/selra/batal", methods=["POST"])
+def selra_batal():
+    p = request.form.get("p", "")
+    P, tolak = _muat_kerja(p)
+    if tolak:
+        return tolak
+    s = _saya()
+    k = _kunci_orang_lain(p, s)
+    if k:
+        return _tolak_kunci(p, k)
+    try:
+        rec = _selra_dok.batalkan(P, s["id"], time.strftime("%Y-%m-%d %H:%M"))
+    except _selra_dok.Tolak as e:
+        return redirect(url_for("selra_dok", p=p, salah=str(e)))
+    _catat(P, s["id"], "dokumen SELRA dibatalkan -> status kembali %s" % rec.get("status_sebelum", ""))
+    bak = _simpan_aman(p, P)
+    indeks.bangun_indeks([CFG["perkara_dir"]])
+    return redirect(url_for("detail", p=p, pesan="Dokumen SELRA dibatalkan; status kembali %s. Berkas dokumen yang sudah terbuat tetap tersimpan di folder perkara. Cadangan: %s" % (rec.get("status_sebelum", ""), bak)))
 
 # Langkah K188 (22 Nov 2026): fitur BUAT DOKUMEN BEBAS (pilun_bebas.py). Hapus blok ini untuk mematikannya.
 try:
