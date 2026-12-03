@@ -1,4 +1,0 @@
-{
-  "_PENJELASAN": "PENANDA. Salin google_oauth.json ASLI dari developer ke folder ini dengan nama google_oauth.json sebelum login pertama. Berkas asli adalah kredensial dan tidak dibundel.",
-  "installed": {"client_id": "<dari berkas asli>", "client_secret": "<dari berkas asli>"}
-}
