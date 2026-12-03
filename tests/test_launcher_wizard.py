@@ -1,9 +1,10 @@
 """Tes launcher & wizard — perilaku sesuai kode lama yang terbaca (putaran Astra 2):
-- Login memakai sesi Google + personel.json, BUKAN config/saya.json.
-  Wizard TIDAK menulis saya.json; hanya cari folder Drive -> tulis lokal.json
-  -> periksa berkas wajib.
-- Launcher punya pra-cek: folder Drive ketemu, berkas wajib ada di lokasi
-  efektif, google_oauth.json ada di config aplikasi (pesan jelas bila belum).
+- Login memakai username + PIN personel.json (v0.4.0-uji; sebelumnya
+  Google), BUKAN config/saya.json. Wizard TIDAK menulis saya.json; hanya
+  cari folder Drive -> tulis lokal.json -> periksa berkas wajib ->
+  tawarkan PIN pengelola pertama -> tawarkan kunci Sheets (opsional).
+- Launcher punya pra-cek: folder Drive ketemu + berkas wajib ada di
+  lokasi efektif. google_oauth.json BUKAN syarat mulai sejak login PIN.
 """
 import http.server
 import json
@@ -21,11 +22,9 @@ import wizard  # noqa: E402
 from test_cari_drive import buat_folder_pilun  # noqa: E402
 
 
-def buat_aplikasi(dasar: Path, dengan_oauth: bool = True) -> Path:
+def buat_aplikasi(dasar: Path) -> Path:
     aplikasi = dasar / "app"
     (aplikasi / "config").mkdir(parents=True)
-    if dengan_oauth:
-        (aplikasi / "config" / "google_oauth.json").write_text("{}", encoding="utf-8")
     return aplikasi
 
 
@@ -72,14 +71,15 @@ class TestPraCek(unittest.TestCase):
             lokal = json.loads((aplikasi / "config" / "lokal.json").read_text(encoding="utf-8"))
             self.assertEqual(lokal["config_dir"], str(pilun / "config"))
 
-    def test_pra_cek_tanpa_oauth_kode_7(self):
+    def test_pra_cek_tanpa_oauth_lulus(self):
+        # v0.4.0-uji: google_oauth.json tidak lagi syarat mulai (login PIN).
         with tempfile.TemporaryDirectory() as t:
             dasar = Path(t)
-            aplikasi = buat_aplikasi(dasar, dengan_oauth=False)
+            aplikasi = buat_aplikasi(dasar)
+            self.assertFalse((aplikasi / "config" / "google_oauth.json").exists())
             pilun = buat_folder_pilun(dasar)
             kode, pesan, _ = launcher.pra_cek(aplikasi, kandidat=[pilun])
-            self.assertEqual(kode, 7)
-            self.assertIn("google_oauth.json", pesan)
+            self.assertEqual(kode, 0, pesan)
 
     def test_pra_cek_folder_tidak_ketemu_kode_5(self):
         with tempfile.TemporaryDirectory() as t:
@@ -101,7 +101,7 @@ class TestWizard(unittest.TestCase):
             def dilarang(prompt=""):
                 raise AssertionError("input tidak boleh diminta")
 
-            kode = wizard.jalankan(aplikasi, kandidat=[pilun], pilih_rahasia=False,
+            kode = wizard.jalankan(aplikasi, kandidat=[pilun], interaktif=False,
                                    input_fn=dilarang, out=lambda *a: None)
             self.assertEqual(kode, 0)
             lokal = json.loads((aplikasi / "config" / "lokal.json").read_text(encoding="utf-8"))
@@ -116,7 +116,7 @@ class TestWizard(unittest.TestCase):
             (aplikasi / "config").mkdir(parents=True)
             pilun = buat_folder_pilun(dasar)
             jawaban = iter([str(pilun)])
-            kode = wizard.jalankan(aplikasi, kandidat=[], pilih_rahasia=False,
+            kode = wizard.jalankan(aplikasi, kandidat=[], interaktif=False,
                                    input_fn=lambda prompt="": next(jawaban),
                                    out=lambda *a: None)
             self.assertEqual(kode, 0)
@@ -128,45 +128,107 @@ class TestWizard(unittest.TestCase):
             dasar = Path(t)
             aplikasi = dasar / "app"
             (aplikasi / "config").mkdir(parents=True)
-            kode = wizard.jalankan(aplikasi, kandidat=[], pilih_rahasia=False,
+            kode = wizard.jalankan(aplikasi, kandidat=[], interaktif=False,
                                    input_fn=lambda prompt="": "",
                                    out=lambda *a: None)
             self.assertEqual(kode, 2)
             self.assertFalse((aplikasi / "config" / "lokal.json").exists())
 
-    def test_wizard_pilih_oauth_dan_lewati_sheets(self):
+    def test_wizard_lewati_sheets_tanpa_oauth(self):
+        # v0.4.0-uji: wizard tidak lagi menanyakan/menyalin google_oauth.json.
         with tempfile.TemporaryDirectory() as t:
             dasar = Path(t)
             aplikasi = dasar / "app"
             (aplikasi / "config").mkdir(parents=True)
             pilun = buat_folder_pilun(dasar)
-            sumber_oauth = dasar / "oauthku.json"
-            sumber_oauth.write_text(json.dumps({"installed": {
-                "client_id": "id-uji", "client_secret": "rahasia-uji",
-                "redirect_uris": ["http://localhost"]}}), encoding="utf-8")
-            jawaban = iter([str(sumber_oauth), ""])
+            jawaban = iter([""])
             pesan = []
-            kode = wizard.jalankan(aplikasi, kandidat=[pilun], pilih_rahasia=True,
+            kode = wizard.jalankan(aplikasi, kandidat=[pilun], interaktif=True,
                                    input_fn=lambda prompt="": next(jawaban),
                                    out=lambda *a: pesan.append(" ".join(str(x) for x in a)))
             self.assertEqual(kode, 0)
-            tersalin = aplikasi / "config" / "google_oauth.json"
-            self.assertTrue(tersalin.exists())
+            self.assertFalse((aplikasi / "config" / "google_oauth.json").exists())
             self.assertFalse((aplikasi / "config" / "google_sheets_kunci.json").exists())
-            gabung = "\n".join(pesan)
-            self.assertIn("SELRA", gabung)
-            self.assertNotIn("rahasia-uji", gabung)  # isi rahasia tidak pernah dicatat
+            self.assertIn("SELRA", "\n".join(pesan))
 
-    def test_salin_oauth_menolak_bentuk_salah(self):
+    def test_wizard_salin_kunci_sheets(self):
         with tempfile.TemporaryDirectory() as t:
             dasar = Path(t)
             aplikasi = dasar / "app"
             (aplikasi / "config").mkdir(parents=True)
-            salah = dasar / "salah.json"
-            salah.write_text('{"halo": "dunia"}', encoding="utf-8")
-            with self.assertRaises(ValueError):
-                wizard.salin_oauth(aplikasi, salah)
-            self.assertFalse((aplikasi / "config" / "google_oauth.json").exists())
+            pilun = buat_folder_pilun(dasar)
+            sumber = dasar / "kunci.json"
+            sumber.write_text(json.dumps({"type": "service_account",
+                                          "private_key_id": "x",
+                                          "client_email": "a@b.iam.gserviceaccount.com"}),
+                              encoding="utf-8")
+            jawaban = iter([str(sumber)])
+            kode = wizard.jalankan(aplikasi, kandidat=[pilun], interaktif=True,
+                                   input_fn=lambda prompt="": next(jawaban),
+                                   out=lambda *a: None)
+            self.assertEqual(kode, 0)
+            self.assertTrue((aplikasi / "config" / "google_sheets_kunci.json").exists())
+
+    def _personel_drive(self, pilun, daftar):
+        (pilun / "config" / "personel.json").write_text(
+            json.dumps(daftar, ensure_ascii=False), encoding="utf-8")
+
+    def test_wizard_tawar_pin_awal_diterima(self):
+        with tempfile.TemporaryDirectory() as t:
+            dasar = Path(t)
+            aplikasi = dasar / "app"
+            (aplikasi / "config").mkdir(parents=True)
+            pilun = buat_folder_pilun(dasar)
+            self._personel_drive(pilun, [
+                {"id": "boss", "peran": ["pengelola"], "email": "b@c.id", "aktif": True}])
+            jawaban = iter(["y", ""])
+            pin = iter(["123456", "123456"])
+            kode = wizard.jalankan(aplikasi, kandidat=[pilun], interaktif=True,
+                                   input_fn=lambda prompt="": next(jawaban),
+                                   pin_fn=lambda prompt="": next(pin),
+                                   out=lambda *a: None)
+            self.assertEqual(kode, 0)
+            baca = json.loads((pilun / "config" / "personel.json").read_text(encoding="utf-8"))
+            self.assertTrue(str(baca[0].get("pin_hash", "")).startswith("pbkdf2_sha256$"))
+
+    def test_wizard_tawar_pin_awal_dilewati(self):
+        with tempfile.TemporaryDirectory() as t:
+            dasar = Path(t)
+            aplikasi = dasar / "app"
+            (aplikasi / "config").mkdir(parents=True)
+            pilun = buat_folder_pilun(dasar)
+            self._personel_drive(pilun, [
+                {"id": "boss", "peran": ["pengelola"], "email": "b@c.id", "aktif": True}])
+            jawaban = iter(["n", ""])
+
+            def pin_dilarang(prompt=""):
+                raise AssertionError("pin_fn tidak boleh dipanggil")
+
+            kode = wizard.jalankan(aplikasi, kandidat=[pilun], interaktif=True,
+                                   input_fn=lambda prompt="": next(jawaban),
+                                   pin_fn=pin_dilarang, out=lambda *a: None)
+            self.assertEqual(kode, 0)
+            baca = json.loads((pilun / "config" / "personel.json").read_text(encoding="utf-8"))
+            self.assertNotIn("pin_hash", baca[0])
+
+    def test_wizard_tanpa_tawaran_bila_sudah_ada_pin(self):
+        with tempfile.TemporaryDirectory() as t:
+            dasar = Path(t)
+            aplikasi = dasar / "app"
+            (aplikasi / "config").mkdir(parents=True)
+            pilun = buat_folder_pilun(dasar)
+            self._personel_drive(pilun, [
+                {"id": "boss", "peran": ["pengelola"], "email": "b@c.id",
+                 "aktif": True, "pin_hash": "pbkdf2_sha256$1$aa$bb"}])
+            jawaban = iter([""])  # hanya prompt kunci Sheets yang boleh muncul
+
+            def pin_dilarang(prompt=""):
+                raise AssertionError("pin_fn tidak boleh dipanggil")
+
+            kode = wizard.jalankan(aplikasi, kandidat=[pilun], interaktif=True,
+                                   input_fn=lambda prompt="": next(jawaban),
+                                   pin_fn=pin_dilarang, out=lambda *a: None)
+            self.assertEqual(kode, 0)
 
     def test_salin_kunci_sheets_valid(self):
         with tempfile.TemporaryDirectory() as t:

@@ -1,20 +1,23 @@
 """wizard.py - konfigurasi pertama jalan PILUN Aplikasi 300 (CLI sederhana).
 
-Sesuai kode lama yang berlaku sekarang: identitas pengguna TIDAK lagi dari
-config/saya.json — login memakai sesi Google yang dicocokkan ke personel.json
-di folder config Drive (lihat ui.py). Wizard mengerjakan:
+Identitas pengguna TIDAK dari config/saya.json dan TIDAK lagi dari Google:
+sejak v0.4.0-uji login memakai username + PIN yang dicocokkan ke
+personel.json di folder config Drive (lihat ui.py + pilun_pin.py). Wizard
+mengerjakan:
   1. menemukan folder data PILUN di Drive for Desktop (cari_drive),
   2. menulis config/lokal.json (3 kunci, format lama persis, atomik) lalu
      MEMVALIDASI ULANG JSON yang ditulisnya (pengaturan._muat tidak menangani
      JSON rusak, jadi wizard tidak boleh menulis JSON rusak),
   3. memeriksa berkas wajib + ketiga subfolder Drive terbaca,
   4. membuat direktori runtime lokal (lokal/tmp),
-  5. menawarkan pemilihan berkas kredensial SECARA PRIVAT: developer memilih
-     google_oauth.json miliknya -> disalin ke config aplikasi + divalidasi
-     bentuknya (client secrets desktop/loopback) TANPA mencatat isinya;
-     google_sheets_kunci.json diperlakukan sama tetapi OPSIONAL — dilewati
-     berarti fitur sinkron SELRA/Sheets tidak aktif (diberitahu jelas).
-Kedua berkas kredensial TIDAK PERNAH masuk repo/rilis.
+  5. menawarkan penetapan PIN pengelola PERTAMA bila belum ada satu pun
+     PIN di personel.json (lewat atur_pin_awal; input PIN tersembunyi),
+  6. menawarkan pemilihan berkas kredensial SECARA PRIVAT:
+     google_sheets_kunci.json (kunci akun layanan) disalin ke config
+     aplikasi + divalidasi bentuknya TANPA mencatat isinya; berkas ini
+     OPSIONAL — dilewati berarti fitur sinkron SELRA/Sheets tidak aktif
+     (diberitahu jelas). google_oauth.json TIDAK lagi dipakai aplikasi.
+Berkas kredensial TIDAK PERNAH masuk repo/rilis.
 
 Jalankan:  python wizard.py            (dari folder aplikasi)
 Kode keluar: 0 = beres, 2 = folder PILUN tidak ditemukan/dibatalkan,
@@ -90,38 +93,10 @@ def pastikan_drive(tampilkan=print) -> bool:
     return False
 
 
-def _validasi_oauth(path):
-    """Bentuk client secrets desktop: kunci 'installed'/'web' berisi
-    client_id + client_secret. Isi tidak pernah dikembalikan/dicatat."""
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
-    for kunci in ("installed", "web"):
-        blok = data.get(kunci) if isinstance(data, dict) else None
-        if isinstance(blok, dict) and blok.get("client_id") and blok.get("client_secret"):
-            return True
-    return False
-
-
 def _validasi_kunci_sheets(path):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     return (isinstance(data, dict) and data.get("type") == "service_account"
             and bool(data.get("private_key_id")) and bool(data.get("client_email")))
-
-
-def salin_oauth(dasar, sumber):
-    """Salin google_oauth.json pilihan developer ke config aplikasi,
-    sesudah validasi bentuk. ValueError bila bentuk salah/rusak."""
-    sumber = Path(sumber)
-    try:
-        sah = _validasi_oauth(sumber)
-    except Exception as e:
-        raise ValueError(f"berkas OAuth tidak terbaca sebagai JSON: {e}") from e
-    if not sah:
-        raise ValueError("berkas OAuth bukan client secrets desktop yang sah "
-                         "(perlu blok 'installed' berisi client_id + client_secret)")
-    tujuan = Path(dasar) / "config" / "google_oauth.json"
-    tujuan.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(sumber, tujuan)
-    return tujuan
 
 
 def salin_kunci_sheets(dasar, sumber):
@@ -141,18 +116,56 @@ def salin_kunci_sheets(dasar, sumber):
     return tujuan
 
 
-def _pilih_rahasia(dasar, cfg, input_fn, out):
-    jawab = input_fn("Path google_oauth.json milik developer "
-                     "(kosong = lewati, login Google belum bisa): ").strip()
-    if jawab:
-        try:
-            salin_oauth(dasar, jawab)
-            out("google_oauth.json tersalin ke config aplikasi (isi tidak dicatat).")
-        except ValueError as e:
-            out(f"OAuth DITOLAK: {e}")
+def _tawar_pin_awal(config_drive, input_fn, pin_fn, out):
+    """Tawarkan PIN pengelola pertama bila belum ada satu pun PIN.
+    Logika keputusan di atur_pin_awal; di sini hanya prompt konsol."""
+    import getpass
+
+    import atur_pin_awal
+    f = Path(config_drive) / "personel.json"
+    if not f.is_file():
+        return
+    try:
+        daftar = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        return
+    if not isinstance(daftar, list) or not atur_pin_awal.perlu_bootstrap(daftar):
+        return
+    calon = atur_pin_awal.calon_pengelola(daftar)
+    if not calon:
+        out("CATATAN: belum ada akun yang punya PIN dan personel.json tidak "
+            "memuat akun pengelola — tetapkan PIN pertama lewat "
+            "atur_pin_awal.py sesudah ada akun pengelola.")
+        return
+    jawab = input_fn("Belum ada PIN sama sekali. Tetapkan PIN pengelola "
+                     "pertama sekarang? (y/n): ").strip().lower()
+    if jawab not in ("y", "ya"):
+        out("PIN pertama dilewati — jalankan atur_pin_awal.py kapan pun "
+            "untuk menetapkannya.")
+        return
+    if len(calon) == 1:
+        pid = calon[0].get("id")
     else:
-        out("OAuth dilewati — login Google belum bisa sampai google_oauth.json "
-            "disalin manual ke folder config aplikasi.")
+        for x in calon:
+            out(f"  - {x.get('id')} ({x.get('nama', '')})")
+        pid = input_fn("ID pengelola yang diberi PIN pertama: ").strip()
+    ambil = pin_fn or getpass.getpass
+    pin1 = ambil("PIN baru (4-8 digit, tidak tampil): ")
+    pin2 = ambil("Ulangi PIN: ")
+    if str(pin1).strip() != str(pin2).strip():
+        out("PIN tidak sama — penetapan dibatalkan. Jalankan "
+            "atur_pin_awal.py untuk mencoba lagi.")
+        return
+    try:
+        atur_pin_awal.tetapkan_pin_pertama(daftar, pid, str(pin1).strip())
+    except ValueError as e:
+        out(f"PIN DITOLAK: {e}")
+        return
+    bak = atur_pin_awal.simpan(f, daftar)
+    out(f"PIN pertama untuk {pid} tersimpan di personel.json (cadangan: {bak}).")
+
+
+def _pilih_kunci_sheets(dasar, input_fn, out):
     jawab = input_fn("Path google_sheets_kunci.json (OPSIONAL, kosong = lewati): ").strip()
     if jawab:
         try:
@@ -165,7 +178,7 @@ def _pilih_rahasia(dasar, cfg, input_fn, out):
             "Fitur lain tetap jalan.")
 
 
-def jalankan(dasar, kandidat=None, pilih_rahasia=True, input_fn=input, out=print):
+def jalankan(dasar, kandidat=None, interaktif=True, input_fn=input, pin_fn=None, out=print):
     """dasar = folder aplikasi (yang berisi config/)."""
     dasar = Path(dasar)
     cfg = dasar / "config"
@@ -208,14 +221,11 @@ def jalankan(dasar, kandidat=None, pilih_rahasia=True, input_fn=input, out=print
                 "aplikasi tidak akan bisa mulai tanpa berkas ini.")
     if not (config_drive / "personel.json").is_file():
         out("PERINGATAN: personel.json tidak ada di folder config Drive — "
-            "login Google tidak akan menemukan pengguna sampai berkas ini ada.")
+            "tidak akan ada pengguna yang bisa masuk sampai berkas ini ada.")
 
-    if pilih_rahasia:
-        _pilih_rahasia(dasar, cfg, input_fn, out)
-    elif not (cfg / "google_oauth.json").is_file():
-        out("CATATAN: config/google_oauth.json belum ada di folder aplikasi — "
-            "login Google belum bisa jalan. Salin berkas itu dari developer "
-            "(lihat README, langkah provisioning).")
+    if interaktif:
+        _tawar_pin_awal(config_drive, input_fn, pin_fn, out)
+        _pilih_kunci_sheets(dasar, input_fn, out)
     out("Konfigurasi selesai. Jalankan launcher.py untuk membuka PILUN.")
     return 0
 

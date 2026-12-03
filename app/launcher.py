@@ -6,14 +6,15 @@ Urutan kerja (sesuai desain letak.py/pengaturan.py dan putaran Astra 2):
   3. Pra-cek konfigurasi SEBELUM ui.py dijalankan (ui.py memuat dokumen.json +
      kerangka_perkara.json saat impor, jadi konfigurasi harus sah dulu):
      temukan folder Drive PILUN -> turunkan 3 path -> tulis lokal.json atomik
-     -> periksa berkas wajib di lokasi efektif -> periksa google_oauth.json.
+     -> periksa berkas wajib di lokasi efektif.
+     (Sejak v0.4.0-uji masuk memakai username + PIN, jadi google_oauth.json
+     BUKAN lagi syarat mulai; kode keluar 7 lama sudah dicabut.)
   4. Jalankan ui.py sebagai subprocess Python privat (BUKAN import app —
      blok __main__ ui.py membangun indeks dulu), log ke launcher.log,
      tunggu HTTP siap (timeout longgar 120 dtk), lalu buka browser.
 
 Kode keluar: 0 ok | 3 port dipakai proses lain | 4 HTTP tidak siap |
-             5 folder Drive tidak ketemu | 6 berkas wajib kurang |
-             7 google_oauth.json belum ada.
+             5 folder Drive tidak ketemu | 6 berkas wajib kurang.
 """
 import http.client
 import os
@@ -98,12 +99,6 @@ def pra_cek(dasar, kandidat=None, environ=None):
             return 6, (f"Berkas wajib {wajib} tidak ada di {config_drive}. "
                        "Aplikasi tidak bisa mulai; periksa isi folder config "
                        "di Drive."), folder
-    if not (cfg / "google_oauth.json").is_file():
-        return 7, ("config/google_oauth.json belum ada di folder aplikasi, "
-                   "jadi login Google belum bisa jalan. Salin berkas "
-                   "google_oauth.json dari developer ke folder config "
-                   "aplikasi (lihat README, langkah provisioning), lalu "
-                   "jalankan lagi."), folder
     return 0, f"Konfigurasi sah. Folder PILUN: {folder}", folder
 
 

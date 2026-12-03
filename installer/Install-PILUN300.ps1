@@ -262,8 +262,8 @@ try {
   }
 
   Tulis ''
-  Tulis 'PENTING: salin google_oauth.json milik Anda ke folder:'
-  Tulis "  $(Join-Path $Tujuan 'app\config')"
+  Tulis 'PENTING: masuk sekarang memakai username + PIN (google_oauth.json tidak lagi dipakai).'
+  Tulis 'Bila belum ada PIN, tetapkan PIN pengelola pertama lewat atur_pin_awal.py di folder app.'
   Tulis "Pemasangan selesai. Log: $Log"
   exit 0
 } catch {

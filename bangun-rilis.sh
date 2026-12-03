@@ -15,7 +15,10 @@ mkdir -p build-assets
 curl -sSL -o build-assets/python-3.14.0-embed-amd64.zip \
   https://www.python.org/ftp/python/3.14.0/python-3.14.0-embed-amd64.zip
 
-# 2. Wheel Windows cp314 dari requirements terkunci
+# 2. Wheel Windows cp314 dari requirements terkunci.
+# build/wheels DIBERSIHKAN dulu: wheel sisa bangun lama (mis. paket yang
+# sudah dibuang dari requirements) tidak boleh ikut masuk payload.
+rm -rf build/wheels
 "$AKAR/venv-uji/bin/pip" download -r repo/app/requirements.txt -d build/wheels \
   --platform win_amd64 --python-version 3.14 --implementation cp --only-binary=:all:
 

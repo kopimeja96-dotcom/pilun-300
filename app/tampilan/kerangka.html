@@ -43,7 +43,7 @@
       </details>
       {% endif %}
     </nav>
-    {% if saya.ok %}<div class="me k212-me"><span class="k212-bulat" aria-hidden="true">{{ ((saya_nama or saya.id)|string|trim)[:1]|upper }}</span><span class="k212-ket"><b>{{ saya_nama or saya.id }}</b>{{ saya.unit or 'lintas unit' }} &middot; {{ saya.peran|join(', ') }} &middot; <a href="/keluar">Keluar</a></span></div>
+    {% if saya.ok %}<div class="me k212-me"><span class="k212-bulat" aria-hidden="true">{{ ((saya_nama or saya.id)|string|trim)[:1]|upper }}</span><span class="k212-ket"><b>{{ saya_nama or saya.id }}</b>{{ saya.unit or 'lintas unit' }} &middot; {{ saya.peran|join(', ') }} &middot; <a href="/pin">Ganti PIN</a> &middot; <a href="/keluar">Keluar</a></span></div>
     {% else %}<div class="me buruk"><b>Pemakai tidak dikenal</b>{{ saya.ket }}</div>{% endif %}
   </aside>
   <main class="glass main">

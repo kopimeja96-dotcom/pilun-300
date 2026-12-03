@@ -148,9 +148,13 @@ def _penyidik(personel):
 def _penyidik_grup(personel):
     return [(u, list(g)) for u, g in itertools.groupby(_penyidik(personel), key=lambda x: x["unit"])]
 
-# ---------- login Google (menggantikan config/saya.json) ----------
+# ---------- login PIN (username + PIN personel; v0.4.0-uji menggantikan login Google) ----------
+# Identitas = id personel + PIN; hash PIN di field pin_hash personel.json
+# (modul pilun_pin). Email sesi diambil dari rekaman personel (bukan dari
+# Google) agar ikatan langganan Ed25519 tetap memakai email yang sama.
+import pilun_pin
 LOGIN_HARI = 7
-BEBAS_LOGIN = {"login_halaman", "login_google", "keluar_sesi", "static"}
+BEBAS_LOGIN = {"login_halaman", "login_masuk", "keluar_sesi", "static"}
 import langganan
 BEBAS_LANGGANAN = {"langganan_halaman", "langganan_minta"}
 
@@ -192,8 +196,6 @@ def _saya():
         return {"id": sid, "unit": "", "peran": [], "ok": False, "ket": f"'{sid}' tidak ada di personel.json"}
     if not _aktif(org):
         return {"id": sid, "unit": "", "peran": [], "ok": False, "ket": "akun ini dinonaktifkan pengelola"}
-    if not _email(org) or _email(org) != session.get("email", ""):
-        return dict(kosong, ket="email di personel.json berubah, silakan masuk lagi")
     return {"id": sid, "unit": org.get("unit", ""), "peran": org.get("peran", []), "ok": True, "ket": ""}
 
 @app.before_request
@@ -228,6 +230,9 @@ box-shadow:0 14px 40px rgba(6,26,38,.22),inset 0 1px 0 rgba(255,255,255,.9);anim
 .lg-tag{font-size:11px;letter-spacing:.26em;padding-left:.26em;text-transform:uppercase;color:#5b6b7b;animation:lg-pudar .8s 1.65s both}
 .lg-ajak{margin:24px 0 16px;color:#33414f;animation:lg-naik .6s 1.8s both}
 .lg-salah{text-align:left;font-size:13px;font-weight:600;border-radius:8px;padding:10px 12px;margin-bottom:14px;color:#9b1c1c;background:rgba(220,38,38,.10);border:1px solid rgba(220,38,38,.30);animation:lg-guncang .35s 1.9s ease both}
+.lg-label{display:block;text-align:left;font-size:12px;font-weight:600;letter-spacing:.04em;color:#33414f;margin:0 0 6px;animation:lg-naik .6s 1.86s both}
+.lg-input{width:100%;min-height:46px;padding:8px 12px;font:inherit;font-size:15px;color:#101820;background:#fff;border:1px solid rgba(18,50,74,.35);border-radius:10px;margin-bottom:14px;animation:lg-naik .6s 1.86s both}
+.lg-input:focus-visible{outline:2px solid #1a56c4;outline-offset:2px}
 .lg-tombol{width:100%;min-height:46px;padding:8px 16px;font:inherit;font-size:15px;font-weight:600;letter-spacing:.02em;border:0;border-radius:10px;cursor:pointer;
 display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;background:#1a56c4;box-shadow:0 4px 12px rgba(26,86,196,.28);
 transition:background-color .2s ease,box-shadow .2s ease;animation:lg-naik .6s 1.92s both}
@@ -265,11 +270,16 @@ transition:background-color .2s ease,box-shadow .2s ease;animation:lg-naik .6s 1
 <h1 class="lg-nama">PILUN</h1>
 <i class="lg-garis"></i>
 <div class="lg-tag">Pengelola Perkara</div>
-<p class="lg-ajak">Masuk dengan akun Google yang terdaftar sebagai personel.</p>
+<p class="lg-ajak">Masuk dengan nama pengguna dan PIN yang terdaftar sebagai personel.</p>
 {% if pesan %}<div class="lg-salah" role="alert">{{ pesan }}</div>{% endif %}
-<form id="lg-form" method="post" action="/login/google"><button id="lg-tombol" class="lg-tombol" type="submit">Masuk dengan Google</button></form>
-<p class="lg-ket">Setelah tombol diklik, tab baru terbuka untuk memilih akun. Sesudah selesai, kembali ke tab ini.<br>
-Login perlu internet dan berlaku {{ hari }} hari.</p>
+<form id="lg-form" method="post" action="/login">
+<label class="lg-label" for="lg-id">Nama pengguna (ID personel)</label>
+<input class="lg-input" id="lg-id" name="id" autocomplete="username" required>
+<label class="lg-label" for="lg-pin">PIN</label>
+<input class="lg-input" id="lg-pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+<button id="lg-tombol" class="lg-tombol" type="submit">Masuk</button></form>
+<p class="lg-ket">Login berlaku {{ hari }} hari.<br>
+Belum punya PIN atau lupa PIN? Hubungi pengelola PILUN untuk menetapkannya.</p>
 </main>
 <script>
 (function(){
@@ -288,7 +298,7 @@ Login perlu internet dan berlaku {{ hari }} hari.</p>
     kirim = true;
     t.classList.add("lg-sibuk");
     t.setAttribute("aria-busy", "true");
-    t.textContent = "Menunggu login Google di tab baru...";
+    t.textContent = "Memeriksa...";
     setTimeout(pulih, 15000);
   });
   window.addEventListener("pageshow", pulih);
@@ -306,33 +316,43 @@ def login_halaman():
         return redirect("/")
     return _hal_login("" if s["ket"] == "belum login" else s["ket"])
 
-@app.route("/login/google", methods=["POST"])
-def login_google():
-    try:
-        os.environ["OAUTHLIB_RELAX_TOKEN_SCOPE"] = "1"
-        from google_auth_oauthlib.flow import InstalledAppFlow
-        from google.oauth2 import id_token
-        from google.auth.transport import requests as greq
-        flow = InstalledAppFlow.from_client_secrets_file(
-            str(AKAR / "config" / "google_oauth.json"),
-            scopes=["openid", "https://www.googleapis.com/auth/userinfo.email"])
-        kred = flow.run_local_server(
-            port=0, prompt="select_account", timeout_seconds=180,
-            authorization_prompt_message="",
-            success_message="Login Google selesai. Tutup tab ini dan kembali ke tab PILUN.")
-        info = id_token.verify_oauth2_token(kred.id_token, greq.Request(), kred.client_id,
-                                            clock_skew_in_seconds=10)
-    except Exception as e:
-        return _hal_login("Login Google gagal atau dibatalkan (" + type(e).__name__ + "). Periksa internet, lalu coba lagi.")
-    email = str(info.get("email") or "").strip().lower()
-    if not email or not info.get("email_verified"):
-        return _hal_login("Google tidak memberi email terverifikasi.")
-    cocok = [x for x in _personel() if _email(x) == email]
-    if len(cocok) != 1:
-        return _hal_login("Akun Google ini belum terdaftar di personel.json (atau terdaftar ganda). Hubungi pengelola PILUN.")
+# Jeda sederhana anti tebak PIN: sesudah BATAS_GAGAL_LOGIN kali gagal,
+# id dikunci JEDA_LOGIN_MENIT menit. Keadaan hanya di memori proses.
+_KUNCI_LOGIN = {}
+BATAS_GAGAL_LOGIN = 5
+JEDA_LOGIN_MENIT = 5
+
+def _login_terkunci(pid):
+    """Sisa menit kunci login untuk pid (0 = tidak terkunci)."""
+    k = _KUNCI_LOGIN.get(pid)
+    if k and k.get("sampai", 0) > time.time():
+        return int(k["sampai"] - time.time()) // 60 + 1
+    return 0
+
+def _login_gagal(pid):
+    k = _KUNCI_LOGIN.setdefault(pid, {"gagal": 0, "sampai": 0})
+    k["gagal"] += 1
+    if k["gagal"] >= BATAS_GAGAL_LOGIN:
+        k["sampai"] = time.time() + JEDA_LOGIN_MENIT * 60
+        k["gagal"] = 0
+
+@app.route("/login", methods=["POST"])
+def login_masuk():
+    pid = str(request.form.get("id", "")).strip()
+    pin = str(request.form.get("pin", "")).strip()
+    if pid and _login_terkunci(pid):
+        return _hal_login(f"Terlalu banyak percobaan gagal. Coba lagi dalam {_login_terkunci(pid)} menit.")
+    org = next((x for x in _personel() if x.get("id") == pid), None)
+    if org is not None and _aktif(org) and not pilun_pin.akun_punya_pin(org):
+        return _hal_login("PIN belum diatur untuk akun ini. Hubungi pengelola PILUN untuk menetapkan PIN Anda.")
+    if org is None or not _aktif(org) or not pilun_pin.cocok(org, pin):
+        if pid:
+            _login_gagal(pid)
+        return _hal_login("Nama pengguna atau PIN salah.")
+    _KUNCI_LOGIN.pop(pid, None)
     session.clear()
-    session["id"] = cocok[0].get("id", "")
-    session["email"] = email
+    session["id"] = org.get("id", "")
+    session["email"] = _email(org)
     session["masuk"] = int(time.time())
     session.permanent = True
     return redirect("/")
@@ -701,6 +721,63 @@ GAYA = """<style>
 
 KEPALA = """{% if saya.ok %}<div class="saya">Anda: <b>{{ saya.id }}</b> &middot; {{ saya.unit or 'lintas unit' }} &middot; {{ saya.peran|join(', ') }}</div>
 {% else %}<div class="saya buruk">Pemakai tidak dikenal: {{ saya.ket }}</div>{% endif %}"""
+
+# ---------- kelola PIN (v0.4.0-uji) ----------
+@app.route("/developer/pin", methods=["POST"])
+def developer_pin():
+    s = _saya()
+    if "pengelola" not in s["peran"]:
+        return "Ditolak: hanya pengelola yang boleh mengatur PIN.", 403
+    pid = str(request.form.get("id", "")).strip()
+    pin = str(request.form.get("pin", "")).strip()
+    if pin != str(request.form.get("pin2", "")).strip():
+        return redirect(url_for("developer", salah="Ditolak: PIN dan ulangan PIN tidak sama."))
+    daftar = _personel()
+    try:
+        pilun_pin.tetapkan_pin(daftar, pid, pin)
+    except ValueError as e:
+        return redirect(url_for("developer", salah="Ditolak: " + str(e)))
+    _simpan_personel(daftar)
+    return redirect(url_for("developer", pesan=f"PIN untuk {pid} sudah diatur."))
+
+HAL_GANTI_PIN = """<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Ganti PIN - PILUN</title>""" + GAYA + """</head><body>""" + KEPALA + """
+<a href="/">&larr; Ke daftar perkara</a>
+<h1>Ganti PIN</h1>
+<div class="sub">{{ nama }} &middot; PIN baru berlaku untuk masuk berikutnya.</div>
+{% if pesan %}<div class="pesan">{{ pesan }}</div>{% endif %}
+{% if salah %}<div class="salah">{{ salah }}</div>{% endif %}
+<form method="post" class="sempit">
+<table>
+<tr><td class="k">PIN lama</td><td><input class="isi" type="password" name="pin_lama" inputmode="numeric" autocomplete="current-password" required></td></tr>
+<tr><td class="k">PIN baru (4-8 digit)</td><td><input class="isi" type="password" name="pin_baru" inputmode="numeric" autocomplete="new-password" required></td></tr>
+<tr><td class="k">Ulangi PIN baru</td><td><input class="isi" type="password" name="pin_baru2" inputmode="numeric" autocomplete="new-password" required></td></tr>
+</table>
+<div class="bar"><button type="submit" class="utama">Ganti PIN</button></div>
+</form></body></html>"""
+
+def _hal_ganti_pin(pesan="", salah=""):
+    s = _saya()
+    return render_template_string(HAL_GANTI_PIN, gaya=GAYA, nama=_sebut(s["id"]),
+                                  pesan=pesan, salah=salah)
+
+@app.route("/pin", methods=["GET", "POST"])
+def ganti_pin():
+    s = _saya()
+    if request.method == "POST":
+        org = next((x for x in _personel() if x.get("id") == s["id"]), None)
+        if org is None or not pilun_pin.cocok(org, str(request.form.get("pin_lama", "")).strip()):
+            return _hal_ganti_pin(salah="PIN lama salah.")
+        baru = str(request.form.get("pin_baru", "")).strip()
+        if baru != str(request.form.get("pin_baru2", "")).strip():
+            return _hal_ganti_pin(salah="PIN baru dan ulangannya tidak sama.")
+        daftar = _personel()
+        try:
+            pilun_pin.tetapkan_pin(daftar, s["id"], baru)
+        except ValueError as e:
+            return _hal_ganti_pin(salah=str(e))
+        _simpan_personel(daftar)
+        return _hal_ganti_pin(pesan="PIN berhasil diganti.")
+    return _hal_ganti_pin()
 
 HAL_DAFTAR = """<!doctype html><html lang="id"><head><meta charset="utf-8"><title>PILUN</title>""" + GAYA + """
 </head><body>""" + KEPALA + """
@@ -1208,6 +1285,7 @@ def developer():
                            orang=[{"id": x.get("id"), "nama": str(x.get("nama", "") or ""), "unit": x.get("unit", ""),
                                    "peran": ", ".join(_peran_tunjuk(x)) or "-",
                                    "email": _email(x), "aktif": _aktif(x),
+                                   "punya_pin": bool(str(x.get("pin_hash") or "").strip()),
                                    "pangkat": str(x.get("pangkat", "") or ""), "jabatan": str(x.get("jabatan", "") or "")}
                                   for x in _personel()],
                            saya_id=s["id"], waktu=time.strftime("%d %B %Y %H:%M"),

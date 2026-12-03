@@ -46,5 +46,21 @@
   </div>
 </div>
 </div>
+<div class="k231-kartu" style="margin-top:16px">
+  <h2>Kelola PIN personel</h2>
+  <p class="sub">Sejak v0.4.0-uji masuk memakai nama pengguna + PIN. PIN tidak pernah ditampilkan; yang tersimpan di personel.json hanya hash-nya. Mengatur PIN di sini sekaligus mereset PIN lama orang tersebut.</p>
+  <table>
+    <tr><th>ID</th><th>Nama</th><th>Unit</th><th>Peran</th><th>Status PIN</th><th>Atur PIN</th></tr>
+    {% for o in orang %}
+    <tr><td>{{ o.id }}</td><td>{{ o.nama }}</td><td>{{ o.unit }}</td><td>{{ o.peran }}</td>
+      <td>{% if o.punya_pin %}Sudah diatur{% else %}Belum diatur{% endif %}</td>
+      <td><form method="post" action="{{ url_for('developer_pin') }}" class="inline">
+        <input type="hidden" name="id" value="{{ o.id }}">
+        <input type="password" name="pin" placeholder="PIN baru (4-8 digit)" inputmode="numeric" autocomplete="new-password" required>
+        <input type="password" name="pin2" placeholder="Ulangi PIN" inputmode="numeric" autocomplete="new-password" required>
+        <button type="submit">Atur PIN</button></form></td></tr>
+    {% endfor %}
+  </table>
+</div>
 {# Langkah K170/K171: langganan dan personel ada di Aktivasi Akun (/developer/akun/); Tindak Pidana ada di menu sisi kiri. #}
 {% endblock %}

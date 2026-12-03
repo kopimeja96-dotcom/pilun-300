@@ -27,16 +27,17 @@ ke ujung dengan data uji terisolasi.
    tersedia offline). Bila wizard tadi belum menemukan folder PILUN, jalankan
    lagi sesudah sinkron:
    `%LOCALAPPDATA%\PILUN300\runtime\python.exe %LOCALAPPDATA%\PILUN300\app\wizard.py`
-4. **LANGKAH MANUAL WAJIB — salin kredensial login Google:**
-   salin berkas `google_oauth.json` **asli milik developer** ke
-   `%LOCALAPPDATA%\PILUN300\app\config\google_oauth.json`.
-   Berkas ini kredensial, jadi memang **tidak** dibundel di paket publik dan
-   tidak ada di repo ini. Tanpa berkas ini, tombol login Google tidak bisa
-   jalan. (Di folder config ada `google_oauth.json.CONTOH` sebagai penanda.)
+4. **Tetapkan PIN pengelola pertama** (sekali saja, bila wizard belum
+   menawarkannya): jalankan
+   `%LOCALAPPDATA%\PILUN300\runtime\python.exe %LOCALAPPDATA%\PILUN300\app\atur_pin_awal.py`
+   lalu pilih akun pengelola dan isi PIN-nya. Sejak v0.4.0-uji aplikasi
+   **tidak lagi memakai login Google** — `google_oauth.json` tidak
+   diperlukan (berkas lama yang sudah terlanjur tersalin boleh dibiarkan).
 5. Jalankan shortcut **PILUN 300**. Browser membuka `http://127.0.0.1:5000`.
-   **Login dengan Google** (jendela login Google akan terbuka terpisah oleh
-   aplikasi — itu perilaku normal `run_local_server`), pakai email yang
-   terdaftar di `personel.json` pada folder config Drive PILUN.
+   **Masuk dengan nama pengguna (ID personel) + PIN** yang terdaftar di
+   `personel.json` pada folder config Drive PILUN. PIN berikutnya diatur
+   pengelola lewat halaman Developer di aplikasi; pengguna juga bisa
+   mengganti PIN-nya sendiri lewat menu Ganti PIN.
 
 ## Cara kerja singkat
 
