@@ -137,7 +137,8 @@ jobs:
 
       - name: Kompilasi APK instrumentasi tanpa menjalankannya
         run: ./gradlew --console=plain --stacktrace :app:assembleDebugAndroidTest
-    - name: Jalankan tes unit JVM
+
+      - name: Jalankan tes unit JVM
         run: ./gradlew --console=plain --stacktrace :app:testDebugUnitTest
 
       - name: Aktifkan grup KVM dan uji sebagai user runner
