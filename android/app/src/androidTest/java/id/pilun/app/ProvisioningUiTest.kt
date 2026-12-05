@@ -98,6 +98,9 @@ class ProvisioningUiTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             ui.prosesUri(ProviderBerkasUji.URI_SAH)
         }
+        // Impor kini asinkron (patch A3 Fitur 5): tunggu status akhir dari
+        // utas instrumentasi, bukan mengasumsikan selesai saat panggilan kembali.
+        skenario!!.tungguStatusProvisioning(ProvisioningKunciUi.TEKS_TERPASANG)
         assertEquals(ProvisioningKunciUi.TEKS_TERPASANG, ui.teksStatus.text.toString())
         assertEquals(
             BrankasKredensial.Status.TERPASANG,
@@ -127,6 +130,7 @@ class ProvisioningUiTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             ui.prosesUri(ProviderBerkasUji.URI_RUSAK)
         }
+        skenario!!.tungguStatusProvisioning(ProvisioningKunciUi.TEKS_TIDAK_SAH)
         assertEquals(ProvisioningKunciUi.TEKS_TIDAK_SAH, ui.teksStatus.text.toString())
         assertEquals(
             BrankasKredensial.Status.BELUM_DIPASANG,
