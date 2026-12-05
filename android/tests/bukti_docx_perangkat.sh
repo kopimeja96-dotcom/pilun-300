@@ -59,6 +59,13 @@ grep -Eq '^OK \(6 tests\)' "$OUT/instrumentasi-brankas.txt"
 printf 'BUKTI BRANKAS PERANGKAT LULUS\n'
 
 # Fitur 4 irisan 3: alur UI provisioning lewat provider fixture.
+# Probe pendaftaran provider: authority fixture WAJIB terdaftar pada paket
+# aplikasi debug (Run 39 membuktikan deklarasi manifes androidTest tidak
+# terdaftar — "No content provider"). Gagal di sini, bukan di tengah tes.
+adb shell dumpsys package id.pilun.app | grep -F 'id.pilun.app.uji' \
+  | tee "$OUT/provider-terdaftar.txt"
+  test -s "$OUT/provider-terdaftar.txt"
+  
 adb shell am instrument -w -r \
   -e class id.pilun.app.ProvisioningUiTest \
   id.pilun.app.test/androidx.test.runner.AndroidJUnitRunner \
