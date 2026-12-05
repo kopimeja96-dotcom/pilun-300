@@ -12,7 +12,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.io.ByteArrayInputStream
-import java.io.File
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
@@ -31,7 +30,8 @@ class MainActivity : Activity() {
         wadah = FrameLayout(this)
         // Panel provisioning di atas konten mesin; aplikasi TIDAK diblokir
         // walau kunci belum terpasang (keputusan rancangan Fitur 4).
-        val brankas = BrankasKredensial(File(noBackupFilesDir, "kredensial"))
+        val brankas = BrankasProses.ambil(this)
+        PilunDriveBridge.pasang(brankas, BuildConfig.PILUN_DRIVE_ROOT_ID)
         val ui = ProvisioningKunciUi(this, brankas)
         provisioningUi = ui
         val akar = LinearLayout(this).apply {
