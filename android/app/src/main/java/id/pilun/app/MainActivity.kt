@@ -1,6 +1,7 @@
 package id.pilun.app
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -8,8 +9,10 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
@@ -20,10 +23,23 @@ class MainActivity : Activity() {
     private lateinit var wadah: FrameLayout
     private var web: WebView? = null
 
+    /** Kait provisioning Fitur 4; terlihat untuk uji instrumentasi. */
+    var provisioningUi: ProvisioningKunciUi? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         wadah = FrameLayout(this)
-        setContentView(wadah)
+        // Panel provisioning di atas konten mesin; aplikasi TIDAK diblokir
+        // walau kunci belum terpasang (keputusan rancangan Fitur 4).
+        val brankas = BrankasKredensial(File(noBackupFilesDir, "kredensial"))
+        val ui = ProvisioningKunciUi(this, brankas)
+        provisioningUi = ui
+        val akar = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(ui.buatTampilan())
+            addView(wadah)
+        }
+        setContentView(akar)
         pesan("Memulai mesin PILUN…")
 
         val konteks = applicationContext
@@ -93,6 +109,12 @@ class MainActivity : Activity() {
         wadah.removeAllViews()
         wadah.addView(halaman)
         halaman.loadUrl(tujuan, info.headerBukti())
+    }
+
+    @Deprecated("Delegasi hasil pemilih berkas provisioning")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (provisioningUi?.tanganiHasil(requestCode, resultCode, data) == true) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onDestroy() {
