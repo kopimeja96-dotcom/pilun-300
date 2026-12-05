@@ -47,3 +47,13 @@ assert teks == ["Bukti DOCX PILUN", sys.argv[2]], teks
 PY
 (cd "$OUT" && sha256sum bukti-fitur-3.docx > SHA256SUMS)
 printf 'BUKTI DOCX PERANGKAT LULUS: %s\n' "$PENANDA"
+
+# Fitur 4 irisan 2: brankas kredensial (Keystore asli) pada perangkat yang sama.
+# Skrip bukti provisioning khusus menyusul di irisan 4; di sini buktinya
+# adalah ringkasan instrumentasi tersimpan.
+adb shell am instrument -w -r \
+  -e class id.pilun.app.BrankasKredensialTest \
+  id.pilun.app.test/androidx.test.runner.AndroidJUnitRunner \
+  | tee "$OUT/instrumentasi-brankas.txt"
+grep -Eq '^OK \(6 tests\)' "$OUT/instrumentasi-brankas.txt"
+printf 'BUKTI BRANKAS PERANGKAT LULUS\n'
