@@ -88,34 +88,150 @@ jobs:
       - name: Kompilasi APK instrumentasi tanpa menjalankannya
         run: ./gradlew --console=plain --stacktrace :app:assembleDebugAndroidTest
 
-      - name: Siapkan emulator Android API 29
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 29
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            set -euo pipefail
-            { adb shell getprop ro.product.cpu.abi; adb shell getprop ro.build.version.sdk; } || true
-            cp "$ANDROID_HOME/platform-tools/adb" /tmp/adb-ci 2>/dev/null || true
-            echo "Emulator siap untuk langkah pembuktian DOCX"
+      - name: Periksa akses KVM dari user runner
+        shell: bash
+        working-directory: android
+        run: |
+          set -euo pipefail
+          OUT=build/diagnostik-emulator
+          mkdir -p "$OUT"
+          exec > >(tee "$OUT/kvm.txt") 2>&1
 
-      - name: Buktikan pembuatan DOCX pada emulator
+          echo "Runner: $(uname -smr)"
+          id
+          if [[ ! -c /dev/kvm ]]; then
+            echo "::error::Runner tidak menyediakan character device /dev/kvm. Emulator tidak diluncurkan."
+            exit 1
+          fi
+          ls -l /dev/kvm
+
+          # Uji open() sungguhan, bukan sekadar melihat mode file.
+          buka_kvm() {
+            python -c 'import os; fd=os.open("/dev/kvm", os.O_RDWR); os.close(fd)'
+          }
+
+          if ! buka_kvm; then
+            echo "User runner belum dapat membuka /dev/kvm; beri ACL hanya kepada user job ini."
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+            ls -l /dev/kvm
+          fi
+
+          # Berjalan TANPA sudo, sama seperti proses emulator nanti.
+          # Membuka device saja belum membuktikan API KVM dapat digunakan.
+          python - <<'PY'
+          import fcntl
+          import os
+
+          fd = os.open("/dev/kvm", os.O_RDWR)
+          try:
+              version = fcntl.ioctl(fd, 0xAE00, 0)  # KVM_GET_API_VERSION
+              if version != 12:
+                  raise SystemExit(f"Versi API KVM tidak sesuai: {version}")
+              vm = fcntl.ioctl(fd, 0xAE01, 0)       # KVM_CREATE_VM, x86 default
+              os.close(vm)
+              print(f"KVM API {version}: user runner berhasil membuat VM uji.")
+          finally:
+              os.close(fd)
+          PY
+
+      - name: Siapkan emulator dan AVD API 29 x86_64
+        shell: bash
+        working-directory: android
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?SDK runner tidak ditemukan}"
+          OUT=build/diagnostik-emulator
+          TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
+          IMAGE='system-images;android-29;google_apis;x86_64'
+
+          "$TOOLS/sdkmanager" 'platform-tools' 'emulator' "$IMAGE"
+          EMU="$ANDROID_HOME/emulator/emulator"
+          "$EMU" -version > "$OUT/emulator-version.txt" 2>&1
+          "$EMU" -accel-check 2>&1 | tee "$OUT/accel-check.txt"
+
+          "$TOOLS/avdmanager" create avd --force \
+            --name pilun_docx_api29 --package "$IMAGE" --device pixel <<< no
+
+          # Pembaca independen untuk DOCX yang nanti ditarik dengan adb.
+          python -m pip install 'python-docx==1.2.0' 'lxml==5.3.0'
+
+      - name: Boot dengan KVM dan jalankan pembuktian DOCX
+        shell: bash
+        working-directory: android
         timeout-minutes: 12
         run: |
           set -euo pipefail
-          chmod +x tests/bukti_docx_perangkat.sh
-          tests/bukti_docx_perangkat.sh 2>&1 | tee build/bukti-docx/emulator.log
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_SERIAL=emulator-5554
+          DIAG=build/diagnostik-emulator
+          OUT=build/bukti-docx
+          EMU="$ANDROID_HOME/emulator/emulator"
+          adb start-server
 
-      - name: Simpan DOCX hasil emulator
-        if: always()
+          # -accel on: gagal jika akselerasi CPU tidak bisa dipakai.
+          # -gpu swiftshader mengatur rendering grafis, bukan akselerasi CPU.
+          "$EMU" -avd pilun_docx_api29 -port 5554 -accel on \
+            -no-window -no-audio -no-snapshot -no-boot-anim \
+            -gpu swiftshader > "$DIAG/emulator.log" 2>&1 &
+          PID_EMU=$!
+
+          bersihkan() {
+            rc=$?
+            trap - EXIT
+            set +e
+            if (( rc != 0 )); then
+              adb devices -l > "$DIAG/adb-devices.txt" 2>&1
+              timeout 8 adb -s "$ANDROID_SERIAL" logcat -d -t 300 \
+                > "$DIAG/logcat-akhir.txt" 2>&1
+              tail -80 "$DIAG/emulator.log"
+            fi
+            kill "$PID_EMU" 2>/dev/null || true
+            exit "$rc"
+          }
+          trap bersihkan EXIT
+
+          # Jangan gunakan wait-for-device tanpa memeriksa proses emulator:
+          # kegagalan seperti Run #9 harus tampak dalam hitungan detik.
+          deadline=$((SECONDS + 300))
+          siap=false
+          while (( SECONDS < deadline )); do
+            if ! kill -0 "$PID_EMU" 2>/dev/null; then
+              echo "::error::Proses emulator mati sebelum boot; lihat emulator.log."
+              exit 1
+            fi
+            boot="$(timeout 4 adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed \
+              2>/dev/null | tr -d '\r' || true)"
+            if [[ "$boot" == 1 ]]; then
+              siap=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$siap" != true ]]; then
+            echo "::error::Proses emulator hidup tetapi Android belum selesai boot dalam 300 detik."
+            exit 1
+          fi
+
+          bash tests/bukti_docx_perangkat.sh
+          grep -Fx x86_64 "$OUT/abi.txt"
+          grep -Fx 29 "$OUT/api.txt"
+          printf '%s\n' "$GITHUB_SHA" > "$OUT/commit-sumber.txt"
+
+      - name: Simpan dokumen hasil Android yang lolos verifikasi
         uses: actions/upload-artifact@v4
         with:
           name: docx-android-${{ github.sha }}
           path: android/build/bukti-docx/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
 
+      - name: Simpan diagnostik jika gerbang emulator gagal
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostik-emulator-${{ github.sha }}
+          path: |
+            android/build/diagnostik-emulator/
+            android/build/bukti-docx/instrumentasi.txt
+          if-no-files-found: warn
+          retention-days: 7
