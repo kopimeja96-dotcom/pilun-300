@@ -378,7 +378,18 @@ jobs:
             ${{ runner.temp }}/pilun-fitur5-bukti/SHA256SUMS
 
       - name: Unggah bukti tersanitasi Fitur 6
-        if: success()
+        if: >-
+          ${{
+            success() ||
+            (failure() && hashFiles(
+              'android/build/bukti-fitur6/feature6-network-transitions.json',
+              'android/build/bukti-fitur6/feature6-cold-offline.png',
+              'android/build/bukti-fitur6/feature6-session-blocked.png',
+              'android/build/bukti-fitur6/feature6-recovered-fixture.png',
+              'android/build/bukti-fitur6/feature6-summary.txt',
+              'android/build/bukti-fitur6/feature6-test-results/device.xml'
+            ) != '')
+          }}
         uses: actions/upload-artifact@v4
         with:
           name: bukti-fitur6-network-${{ github.run_id }}-${{ github.run_attempt }}
