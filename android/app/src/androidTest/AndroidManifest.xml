@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Hanya untuk APK tes: provider fixture provisioning (tidak masuk APK aplikasi). -->
+    <application>
+        <provider
+            android:name="id.pilun.app.ProviderBerkasUji"
+            android:authorities="id.pilun.app.uji"
+            android:exported="true" />
+    </application>
+
+</manifest>
