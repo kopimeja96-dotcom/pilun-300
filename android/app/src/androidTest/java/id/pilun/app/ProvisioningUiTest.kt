@@ -65,7 +65,11 @@ class ProvisioningUiTest {
     fun imporLewatProviderMenandaiTerpasang() {
         val aktivitas = luncurkan()
         val ui = aktivitas.provisioningUi!!
-        aktivitas.runOnUiThread { ui.prosesUri(ProviderBerkasUji.URI_SAH) }
+        // runOnMainSync: blokir sampai benar-benar jalan di utas utama
+        // (runOnUiThread hanya memposting — asersi bisa mendahului proses).
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            ui.prosesUri(ProviderBerkasUji.URI_SAH)
+        }
         assertEquals(ProvisioningKunciUi.TEKS_TERPASANG, ui.teksStatus.text.toString())
         assertEquals(
             BrankasKredensial.Status.TERPASANG,
@@ -92,7 +96,9 @@ class ProvisioningUiTest {
     fun berkasTidakSahDitolakDenganPesanGenerik() {
         val aktivitas = luncurkan()
         val ui = aktivitas.provisioningUi!!
-        aktivitas.runOnUiThread { ui.prosesUri(ProviderBerkasUji.URI_RUSAK) }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            ui.prosesUri(ProviderBerkasUji.URI_RUSAK)
+        }
         assertEquals(ProvisioningKunciUi.TEKS_TIDAK_SAH, ui.teksStatus.text.toString())
         assertEquals(
             BrankasKredensial.Status.BELUM_DIPASANG,
