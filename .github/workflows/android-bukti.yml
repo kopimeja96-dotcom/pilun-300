@@ -157,7 +157,21 @@ jobs:
           # Pakai launcher SDK yang sama dengan langkah boot agar jalur
           # pustaka bawaan emulator ikut berlaku. pipefail menjaga exit code.
           "$EMU" -version 2>&1 | tee "$OUT/emulator-version.txt"
-          "$EMU" -accel-check 2>&1 | tee "$OUT/accel-check.txt"
+          accel_rc=0
+          "$EMU" -accel-check > "$OUT/accel-check.txt" 2>&1 || accel_rc=$?
+          cat "$OUT/accel-check.txt"
+          printf '%s\n' "$accel_rc" > "$OUT/accel-check-exit.txt"
+
+          if (( accel_rc != 0 )); then
+            if (( accel_rc == 11 )) &&
+               grep -Fq "This user doesn't have permissions to use KVM (/dev/kvm)" \
+                 "$OUT/accel-check.txt"; then
+              echo "::warning::Probe emulator melaporkan izin KVM ditolak, tetapi KVM_CREATE_VM lulus sebagai user runner. Lanjut ke boot dengan -accel on."
+            else
+              echo "::error::-accel-check gagal dengan hasil di luar kasus Run #11 (exit $accel_rc)."
+              exit "$accel_rc"
+            fi
+          fi
 
           "$TOOLS/avdmanager" create avd --force \
             --name pilun_docx_api29 --package "$IMAGE" --device pixel <<< no
