@@ -23,15 +23,28 @@ class ProviderBerkasUji : ContentProvider() {
         const val OTORITAS = "id.pilun.app.uji"
         val URI_SAH: Uri = Uri.parse("content://$OTORITAS/kunci-sah.json")
         val URI_RUSAK: Uri = Uri.parse("content://$OTORITAS/kunci-rusak.json")
+        val URI_GALAT: Uri = Uri.parse("content://$OTORITAS/galat.txt")
+
+        @Volatile
+        var galatTerakhir: String? = null
 
         private val isiSah: ByteArray by lazy { buatJsonSah() }
         private val isiRusak: ByteArray = "{\"type\":\"service_account\",\"private_key\":\"rusak\"}"
             .toByteArray(Charsets.UTF_8)
 
-        fun isiUntuk(uri: Uri): ByteArray? = when (uri) {
-            URI_SAH -> isiSah
-            URI_RUSAK -> isiRusak
-            else -> null
+        fun isiUntuk(uri: Uri): ByteArray? = try {
+            when (uri) {
+                URI_SAH -> isiSah
+                URI_RUSAK -> isiRusak
+                URI_GALAT -> (galatTerakhir ?: "tidak ada galat tercatat")
+                    .toByteArray(Charsets.UTF_8)
+                else -> null
+            }
+        } catch (t: Throwable) {
+            // Kegagalan di proses provider tidak terlihat dari proses aplikasi;
+            // simpan jejaknya agar tes bisa membacanya lewat URI_GALAT.
+            galatTerakhir = t.stackTraceToString()
+            null
         }
 
         private fun buatJsonSah(): ByteArray {

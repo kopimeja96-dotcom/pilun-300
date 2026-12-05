@@ -75,7 +75,15 @@ class ProvisioningUiTest {
         )?.use { kursor ->
             if (kursor.moveToFirst() && !kursor.isNull(0)) kursor.getLong(0) else -1L
         }
-        assertTrue("query ukuran provider gagal: $ukuran", ukuran != null && ukuran > 0)
+        if (ukuran == null || ukuran <= 0) {
+            val galat = try {
+                resolver.openInputStream(ProviderBerkasUji.URI_GALAT)
+                    ?.use { masukan -> masukan.readBytes().toString(Charsets.UTF_8) }
+            } catch (e: Exception) {
+                "galat tidak terbaca: $e"
+            }
+            fail("query ukuran provider gagal: $ukuran; galat provider: $galat")
+        }
         val terbaca = resolver.openInputStream(ProviderBerkasUji.URI_SAH)
             ?.use { masukan -> masukan.readBytes() }
         assertNotNull("openInputStream provider mengembalikan null", terbaca)
