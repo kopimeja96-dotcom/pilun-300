@@ -282,7 +282,7 @@ jobs:
       - name: Boot dengan KVM dan jalankan pembuktian DOCX
         shell: bash
         working-directory: android
-        timeout-minutes: 12
+        timeout-minutes: 25
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
@@ -350,6 +350,8 @@ jobs:
           # Gerbang Fitur 5 berjalan dalam sesi emulator yang sama, sesudah
           # seluruh tes Fitur 1-4 dan sebelum emulator dimatikan oleh trap.
           bash tests/bukti_drive5.sh
+          # Penerimaan Fitur 6 sesudah Fitur 5: radio hanya diubah di sini.
+          bash tests/feature6-network.sh acceptance
           grep -Fx x86_64 "$OUT/abi.txt"
           grep -Fx 29 "$OUT/api.txt"
           printf '%s\n' "$GITHUB_SHA" > "$OUT/commit-sumber.txt"
@@ -374,6 +376,20 @@ jobs:
             ${{ runner.temp }}/pilun-fitur5-bukti/fitur5-android.junit.xml
             ${{ runner.temp }}/pilun-fitur5-bukti/fitur5-kontrak.json
             ${{ runner.temp }}/pilun-fitur5-bukti/SHA256SUMS
+
+      - name: Unggah bukti tersanitasi Fitur 6
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bukti-fitur6-network-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            android/build/bukti-fitur6/feature6-network-transitions.json
+            android/build/bukti-fitur6/feature6-cold-offline.png
+            android/build/bukti-fitur6/feature6-session-blocked.png
+            android/build/bukti-fitur6/feature6-recovered-fixture.png
+            android/build/bukti-fitur6/feature6-summary.txt
+            android/build/bukti-fitur6/feature6-test-results/device.xml
 
       - name: Simpan diagnostik jika gerbang emulator gagal
         if: failure()
