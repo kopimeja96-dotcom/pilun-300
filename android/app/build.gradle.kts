@@ -4,10 +4,26 @@ plugins {
     id("com.chaquo.python")
 }
 
+// Wajib dipasok oleh konfigurasi build. Bukan secret dan bukan URL.
+// Validasi juga membuat interpolasi ke literal String BuildConfig aman.
+val pilunDriveRootId = providers.gradleProperty("PILUN_DRIVE_ROOT_ID").orNull
+    ?: throw GradleException("Properti Gradle PILUN_DRIVE_ROOT_ID wajib diisi")
+
+require(
+    pilunDriveRootId.matches(Regex("[A-Za-z0-9_-]{1,256}")) &&
+    pilunDriveRootId != "root"
+) {
+    "PILUN_DRIVE_ROOT_ID harus berupa ID folder PILUN, bukan URL atau alias root"
+}
+
 android {
     namespace = "id.pilun.app"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     defaultConfig {
         applicationId = "id.pilun.app"
@@ -15,6 +31,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0-bukti"
+
+        buildConfigField("String", "PILUN_DRIVE_ROOT_ID", "\"$pilunDriveRootId\"")
 
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
