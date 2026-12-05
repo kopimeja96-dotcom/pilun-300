@@ -114,6 +114,8 @@ jobs:
         run: |
           set -euo pipefail
           python tests/test_apk_debug.py -v
+          python tests/test_pindai_apk.py
+          python tests/pindai_apk.py app/build/outputs/apk/debug/app-debug.apk
           APK=app/build/outputs/apk/debug/app-debug.apk
           ALAT="$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p build/bukti
@@ -137,6 +139,9 @@ jobs:
 
       - name: Kompilasi APK instrumentasi tanpa menjalankannya
         run: ./gradlew --console=plain --stacktrace :app:assembleDebugAndroidTest
+
+      - name: Jalankan tes unit JVM
+        run: ./gradlew --console=plain --stacktrace :app:testDebugUnitTest
 
       - name: Aktifkan grup KVM dan uji sebagai user runner
         shell: bash
@@ -341,6 +346,13 @@ jobs:
         with:
           name: docx-android-${{ github.sha }}
           path: android/build/bukti-docx/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Simpan bukti provisioning Fitur 4
+        uses: actions/upload-artifact@v4
+        with:
+          name: provisioning-android-${{ github.sha }}
+          path: android/build/bukti-provisioning/
           if-no-files-found: error
           retention-days: 7
 

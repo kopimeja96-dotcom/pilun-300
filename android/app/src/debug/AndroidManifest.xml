@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Hanya rakitan debug: provider fixture provisioning untuk uji
+         perangkat. Tidak pernah masuk APK rilis. -->
+    <application>
+        <provider
+            android:name="id.pilun.app.ProviderBerkasUji"
+            android:authorities="id.pilun.app.uji"
+            android:exported="true" />
+    </application>
+
+</manifest>
