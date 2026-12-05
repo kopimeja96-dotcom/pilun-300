@@ -138,7 +138,7 @@ jobs:
       - name: Kompilasi APK instrumentasi tanpa menjalankannya
         run: ./gradlew --console=plain --stacktrace :app:assembleDebugAndroidTest
 
-      - name: Periksa akses KVM dari user runner
+      - name: Aktifkan grup KVM dan uji sebagai user runner
         shell: bash
         working-directory: android
         run: |
@@ -147,41 +147,58 @@ jobs:
           mkdir -p "$OUT"
           exec > >(tee "$OUT/kvm.txt") 2>&1
 
-          echo "Runner: $(uname -smr)"
-          id
-          if [[ ! -c /dev/kvm ]]; then
-            echo "::error::Runner tidak menyediakan character device /dev/kvm. Emulator tidak diluncurkan."
-            exit 1
-          fi
-          ls -l /dev/kvm
+          user="$(id -un)"
+          test "$(id -u)" -ne 0
+          test -c /dev/kvm || { echo "::error::Tidak ada /dev/kvm"; exit 1; }
+          getent group kvm
+          ls -ln /dev/kvm
 
-          # Uji open() sungguhan, bukan sekadar melihat mode file.
-          buka_kvm() {
-            python -c 'import os; fd=os.open("/dev/kvm", os.O_RDWR); os.close(fd)'
-          }
+          # Hanya pada VM hosted sementara ini. Tidak mengubah mode /dev/kvm.
+          sudo usermod -aG kvm "$user"
+          getent group kvm
 
-          if ! buka_kvm; then
-            echo "User runner belum dapat membuka /dev/kvm; beri ACL hanya kepada user job ini."
-            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-            ls -l /dev/kvm
-          fi
+          # sudo dipakai untuk memuat ulang grup dari basis data OS.
+          # Targetnya user runner, BUKAN root. Jangan gunakan sudo -P
+          # (--preserve-groups), karena grup proses lama justru ingin diganti.
+          helper="$RUNNER_TEMP/pilun-dengan-kvm"
+          cat > "$helper" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          user="$(id -un)"
+          test "$(id -u)" -ne 0
+          exec sudo -n -H -u "$user" -g "$(id -gn)" \
+            --preserve-env=ANDROID_HOME,ANDROID_SDK_ROOT,ANDROID_AVD_HOME \
+            -- "$@"
+          SH
+          chmod 700 "$helper"
 
-          # Berjalan TANPA sudo, sama seperti proses emulator nanti.
-          # Membuka device saja belum membuktikan API KVM dapat digunakan.
-          python - <<'PY'
+          # Periksa identitas PROSES BARU, bukan hanya hasil "id runner"
+          # yang membaca daftar keanggotaan dari basis data.
+          "$helper" id
+          "$helper" "$(command -v python)" - "$(id -u)" <<'PY'
           import fcntl
+          import grp
           import os
+          import sys
+
+          uid = os.geteuid()
+          if uid == 0 or uid != int(sys.argv[1]):
+              raise SystemExit(f"UID proses uji tidak sesuai: {uid}")
+          gid = grp.getgrnam("kvm").gr_gid
+          if gid not in {*os.getgroups(), os.getegid()}:
+              raise SystemExit(f"GID kvm {gid} belum aktif pada proses uji")
 
           fd = os.open("/dev/kvm", os.O_RDWR)
           try:
-              version = fcntl.ioctl(fd, 0xAE00, 0)  # KVM_GET_API_VERSION
-              if version != 12:
-                  raise SystemExit(f"Versi API KVM tidak sesuai: {version}")
-              vm = fcntl.ioctl(fd, 0xAE01, 0)       # KVM_CREATE_VM, x86 default
+              api = fcntl.ioctl(fd, 0xAE00, 0)  # KVM_GET_API_VERSION
+              if api != 12:
+                  raise SystemExit(f"Versi API KVM tidak sesuai: {api}")
+              vm = fcntl.ioctl(fd, 0xAE01, 0)  # KVM_CREATE_VM
               os.close(vm)
-              print(f"KVM API {version}: user runner berhasil membuat VM uji.")
+              print(f"UID {uid}, GID kvm {gid} aktif, KVM API {api}: VM uji berhasil dibuat.")
           finally:
               os.close(fd)
+
           PY
 
       - name: Siapkan emulator dan AVD API 29 x86_64
@@ -207,21 +224,9 @@ jobs:
           # Pakai launcher SDK yang sama dengan langkah boot agar jalur
           # pustaka bawaan emulator ikut berlaku. pipefail menjaga exit code.
           "$EMU" -version 2>&1 | tee "$OUT/emulator-version.txt"
-          accel_rc=0
-          "$EMU" -accel-check > "$OUT/accel-check.txt" 2>&1 || accel_rc=$?
-          cat "$OUT/accel-check.txt"
-          printf '%s\n' "$accel_rc" > "$OUT/accel-check-exit.txt"
-
-          if (( accel_rc != 0 )); then
-            if (( accel_rc == 11 )) &&
-               grep -Fq "This user doesn't have permissions to use KVM (/dev/kvm)" \
-                 "$OUT/accel-check.txt"; then
-              echo "::warning::Probe emulator melaporkan izin KVM ditolak, tetapi KVM_CREATE_VM lulus sebagai user runner. Lanjut ke boot dengan -accel on."
-            else
-              echo "::error::-accel-check gagal dengan hasil di luar kasus Run #11 (exit $accel_rc)."
-              exit "$accel_rc"
-            fi
-          fi
+          # Dengan pipefail yang sudah aktif, penolakan emulator kini fatal.
+          "$RUNNER_TEMP/pilun-dengan-kvm" "$EMU" -accel-check \
+            2>&1 | tee "$OUT/accel-check.txt"
 
           AVD_NAME=pilun_docx_api29
           export ANDROID_AVD_HOME="$RUNNER_TEMP/pilun-avd"
@@ -283,7 +288,8 @@ jobs:
 
           # -accel on: gagal jika akselerasi CPU tidak bisa dipakai.
           # -gpu swiftshader mengatur rendering grafis, bukan akselerasi CPU.
-          "$EMU" -avd pilun_docx_api29 -port 5554 -accel on \
+          "$RUNNER_TEMP/pilun-dengan-kvm" "$EMU" \
+            -avd pilun_docx_api29 -port 5554 -accel on \
             -no-window -no-audio -no-snapshot -no-boot-anim \
             -gpu swiftshader > "$DIAG/emulator.log" 2>&1 &
           PID_EMU=$!
