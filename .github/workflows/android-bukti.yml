@@ -1,0 +1,89 @@
+name: APK bukti mesin Android
+
+on:
+  push:
+    branches:
+      - 'uji/android-bukti-*'
+
+permissions:
+  contents: read
+
+jobs:
+  bangun:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: android
+
+    steps:
+      - name: Checkout commit yang diuji
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Siapkan JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Siapkan Python host 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Periksa toolchain dan pasang komponen SDK
+        run: |
+          set -euo pipefail
+          : "${ANDROID_HOME:?SDK runner tidak ditemukan}"
+          TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
+          test -x "$TOOLS/sdkmanager"
+          test -x "$TOOLS/apkanalyzer"
+          "$TOOLS/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          test -r "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          python -c 'import sys; assert sys.version_info[:2] == (3, 11)'
+          python -m pip --version
+          java -version
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          echo "PILUN_BUILD_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
+          echo "APKANALYZER=$TOOLS/apkanalyzer" >> "$GITHUB_ENV"
+
+      - name: Bangun APK debug dengan wrapper repo
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          test -x ./gradlew
+          ./gradlew --version
+          ./gradlew --console=plain --stacktrace :app:assembleDebug
+
+      - name: Jalankan tiga tes terhadap APK dan rekam bukti
+        run: |
+          set -euo pipefail
+          python tests/test_apk_debug.py -v
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          ALAT="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p build/bukti
+          cp "$APK" build/bukti/app-debug.apk
+          "$APKANALYZER" manifest print "$APK" > build/bukti/manifest.xml
+          "$ALAT/aapt2" dump xmltree "$APK" \
+            --file res/xml/network_security_config.xml \
+            > build/bukti/network-security.txt
+          "$ALAT/apksigner" verify --verbose "$APK" \
+            > build/bukti/verifikasi-tanda-tangan.txt
+          printf '%s\n' "$GITHUB_SHA" > build/bukti/commit-sumber.txt
+          (cd build/bukti && sha256sum app-debug.apk > SHA256SUMS)
+
+      - name: Simpan APK debug dan bukti inspeksi
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-bukti-${{ github.sha }}
+          path: android/build/bukti/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Kompilasi APK instrumentasi tanpa menjalankannya
+        run: ./gradlew --console=plain --stacktrace :app:assembleDebugAndroidTest
