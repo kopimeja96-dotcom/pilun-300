@@ -65,3 +65,40 @@ adb shell am instrument -w -r \
   | tee "$OUT/instrumentasi-provisioning.txt"
 grep -Eq '^OK \(4 tests\)' "$OUT/instrumentasi-provisioning.txt"
 printf 'BUKTI UI PROVISIONING PERANGKAT LULUS\n'
+
+# Fitur 4 irisan 4: restart dua proses — impor, force-stop, baca kembali.
+# Bukti provisioning dikumpulkan terpisah sesuai allowlist Astra.
+OUTP="$ROOT/build/bukti-provisioning"
+mkdir -p "$OUTP"
+printf '%s\n' "${GITHUB_SHA:-lokal}" > "$OUTP/commit-sumber.txt"
+cp "$OUT/api.txt" "$OUTP/api.txt"
+cp "$OUT/abi.txt" "$OUTP/abi.txt"
+
+adb shell am instrument -w -r \
+  -e class id.pilun.app.ProvisioningRestartTahap1Test \
+  id.pilun.app.test/androidx.test.runner.AndroidJUnitRunner \
+  | tee "$OUTP/instrumentasi-restart-1.txt"
+grep -Eq '^OK \(1 test\)' "$OUTP/instrumentasi-restart-1.txt"
+
+adb shell am force-stop id.pilun.app
+
+adb shell am instrument -w -r \
+  -e class id.pilun.app.ProvisioningRestartTahap2Test \
+  id.pilun.app.test/androidx.test.runner.AndroidJUnitRunner \
+  | tee "$OUTP/instrumentasi-restart-2.txt"
+grep -Eq '^OK \(1 test\)' "$OUTP/instrumentasi-restart-2.txt"
+
+adb exec-out run-as id.pilun.app cat files/digest-restart-1.txt \
+  | tr -d '\r' > "$OUTP/digest-tahap1.txt"
+adb exec-out run-as id.pilun.app cat files/digest-restart-2.txt \
+  | tr -d '\r' > "$OUTP/digest-tahap2.txt"
+test -s "$OUTP/digest-tahap1.txt"
+cmp "$OUTP/digest-tahap1.txt" "$OUTP/digest-tahap2.txt"
+{
+  printf 'restart: OK (1 test) + force-stop + OK (1 test)\n'
+  printf 'digest sama: %s\n' "$(cat "$OUTP/digest-tahap1.txt")"
+  printf 'envelope di noBackupFilesDir: ya (dijamin jalur direktori tahap 1)\n'
+} > "$OUTP/ringkasan.txt"
+(cd "$OUTP" && sha256sum commit-sumber.txt api.txt abi.txt \
+  digest-tahap1.txt digest-tahap2.txt ringkasan.txt > SHA256SUMS)
+printf 'BUKTI PROVISIONING RESTART LULUS\n'
