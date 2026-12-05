@@ -1,0 +1,14 @@
+.gradle/
+.kotlin/
+.idea/
+**/build/
+local.properties
+*.iml
+.cxx/
+.externalNativeBuild/
+*.jks
+*.keystore
+*.p12
+__pycache__/
+*.pyc
+!gradle/wrapper/gradle-wrapper.jar
