@@ -57,3 +57,11 @@ adb shell am instrument -w -r \
   | tee "$OUT/instrumentasi-brankas.txt"
 grep -Eq '^OK \(6 tests\)' "$OUT/instrumentasi-brankas.txt"
 printf 'BUKTI BRANKAS PERANGKAT LULUS\n'
+
+# Fitur 4 irisan 3: alur UI provisioning lewat provider fixture.
+adb shell am instrument -w -r \
+  -e class id.pilun.app.ProvisioningUiTest \
+  id.pilun.app.test/androidx.test.runner.AndroidJUnitRunner \
+  | tee "$OUT/instrumentasi-provisioning.txt"
+grep -Eq '^OK \(4 tests\)' "$OUT/instrumentasi-provisioning.txt"
+printf 'BUKTI UI PROVISIONING PERANGKAT LULUS\n'
