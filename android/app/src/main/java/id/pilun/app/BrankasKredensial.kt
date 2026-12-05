@@ -1,7 +1,6 @@
 package id.pilun.app
 
 import java.io.File
-import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -74,9 +73,13 @@ class BrankasKredensial(
     }
 
     private fun enkripsi(kunci: SecretKey, json: ByteArray): ByteArray {
-        val iv = ByteArray(PANJANG_IV).also { SecureRandom().nextBytes(it) }
+        // IV dibuat oleh Keystore sendiri: kunci AndroidKeyStore menolak
+        // IV dari pemanggil saat enkripsi ("Caller-provided IV not permitted",
+        // terbukti Run #26). IV hasil dibaca dari cipher dan disimpan di envelope.
         val cipher = Cipher.getInstance(TRANSFORMASI)
-        cipher.init(Cipher.ENCRYPT_MODE, kunci, GCMParameterSpec(128, iv))
+        cipher.init(Cipher.ENCRYPT_MODE, kunci)
+        val iv = cipher.iv
+        require(iv.size == PANJANG_IV) { "panjang IV Keystore tidak sesuai rancangan envelope" }
         return byteArrayOf(VERSI) + iv + cipher.doFinal(json)
     }
 
