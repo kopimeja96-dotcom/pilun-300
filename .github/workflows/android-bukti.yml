@@ -87,3 +87,35 @@ jobs:
 
       - name: Kompilasi APK instrumentasi tanpa menjalankannya
         run: ./gradlew --console=plain --stacktrace :app:assembleDebugAndroidTest
+
+      - name: Siapkan emulator Android API 29
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -euo pipefail
+            { adb shell getprop ro.product.cpu.abi; adb shell getprop ro.build.version.sdk; } || true
+            cp "$ANDROID_HOME/platform-tools/adb" /tmp/adb-ci 2>/dev/null || true
+            echo "Emulator siap untuk langkah pembuktian DOCX"
+
+      - name: Buktikan pembuatan DOCX pada emulator
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          chmod +x tests/bukti_docx_perangkat.sh
+          tests/bukti_docx_perangkat.sh 2>&1 | tee build/bukti-docx/emulator.log
+
+      - name: Simpan DOCX hasil emulator
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docx-android-${{ github.sha }}
+          path: android/build/bukti-docx/
+          if-no-files-found: warn
+          retention-days: 7
+
