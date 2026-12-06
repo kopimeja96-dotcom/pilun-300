@@ -6,6 +6,9 @@ on:
 permissions:
   contents: read
 
+env:
+  ORG_GRADLE_PROJECT_PILUN_DRIVE_ROOT_ID: root-pilun-test
+
 jobs:
   ed25519-apk:
     name: Ed25519 APK - x86_64 API 29
