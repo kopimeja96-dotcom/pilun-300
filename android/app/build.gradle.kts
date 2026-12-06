@@ -63,6 +63,7 @@ chaquopy {
             install("MarkupSafe==3.0.3")
             install("python-docx==1.2.0")
             install("lxml==5.3.0")
+            install("cryptography==3.4.8")
         }
     }
 }
