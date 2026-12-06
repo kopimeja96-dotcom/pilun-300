@@ -189,6 +189,7 @@ mark radio.snapshot_wifi; wifi=$(radio wifi_on)
 mark radio.snapshot_data; data=$(radio mobile_data)
 probe="files/f6-marker-probe-$nonce"
 mark marker_probe.create
+a shell run-as "$pkg" mkdir -p files
 a shell run-as "$pkg" touch "$probe"
 mark marker_probe.direct
 probe_rc=0; a shell run-as "$pkg" test -f "$probe" || probe_rc=$?
@@ -199,8 +200,7 @@ mark marker_probe.read
 a exec-out run-as "$pkg" cat "$probe" >/dev/null
 mark marker_probe.cleanup
 a shell run-as "$pkg" rm "$probe"
-[[ $probe_rc == 0 ]] || { printf 'F6 marker_probe=CONFIRMED_DIRECT_TEST_FAILURE\n'; exit 1;
-}
+[[ $probe_rc == 0 ]] || { printf 'F6 marker_probe=CONFIRMED_DIRECT_TEST_FAILURE\n'; exit 1; }
 off prepare_cold_offline
 start "$cold"; picture cold-offline; endrun
 mark cold.restore_radio; restore
