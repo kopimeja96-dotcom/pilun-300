@@ -160,7 +160,7 @@ marker() {
   local end=$((SECONDS+105))
   mark "$sc.wait_$1"
   while (( SECONDS < end )); do
-    if a shell run-as "$pkg" test -f "$work/$sc/$1" >/dev/null 2>&1; then return 0; fi
+    if a shell "run-as '$pkg' sh -c 'test -f \"$work/$sc/$1\"'" >/dev/null 2>&1; then return 0; fi
     kill -0 "$pid" 2>/dev/null || return 1
     sleep .25
   done
@@ -187,20 +187,6 @@ done
 mark prepare_clean_fixture; [[ $(shv pm clear "$pkg") == Success ]]
 mark radio.snapshot_wifi; wifi=$(radio wifi_on)
 mark radio.snapshot_data; data=$(radio mobile_data)
-probe="files/f6-marker-probe-$nonce"
-mark marker_probe.create
-a shell run-as "$pkg" mkdir -p files
-a shell run-as "$pkg" touch "$probe"
-mark marker_probe.direct
-probe_rc=0; a shell run-as "$pkg" test -f "$probe" || probe_rc=$?
-printf 'F6 marker_probe direct_rc=%s\n' "$probe_rc"
-mark marker_probe.shell
-a shell "run-as '$pkg' sh -c 'test -f \"$probe\"'"
-mark marker_probe.read
-a exec-out run-as "$pkg" cat "$probe" >/dev/null
-mark marker_probe.cleanup
-a shell run-as "$pkg" rm "$probe"
-[[ $probe_rc == 0 ]] || { printf 'F6 marker_probe=CONFIRMED_DIRECT_TEST_FAILURE\n'; exit 1; }
 off prepare_cold_offline
 start "$cold"; picture cold-offline; endrun
 mark cold.restore_radio; restore
