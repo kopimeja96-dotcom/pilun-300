@@ -402,6 +402,15 @@ jobs:
             android/build/bukti-fitur6/feature6-summary.txt
             android/build/bukti-fitur6/feature6-test-results/device.xml
 
+      - name: Unggah diagnostik instrumentasi Fitur 6
+        if: ${{ always() && hashFiles('android/build/diagnostik-fitur6/**/*.txt') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostik-fitur6-${{ github.run_id }}-${{ github.run_attempt }}
+          path: android/build/diagnostik-fitur6/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Simpan diagnostik jika gerbang emulator gagal
         if: failure()
         uses: actions/upload-artifact@v4
