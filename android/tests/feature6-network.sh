@@ -18,6 +18,10 @@ pkg= runner= pid= sc= wifi= data=
 touchradio=0; restored=NOT_REQUIRED; reason=NONE; ui=NOT_RUN; flight=NOT_RUN
 last_instrument=NONE; last_rc=NONE; signature=NONE; count=absent
 work="files/f6-$nonce"
+diag="$PWD/build/diagnostik-fitur6/$mode-$nonce"
+mkdir -p "$diag"
+printf 'commit=%s\nmode=%s\nnonce=%s\n' \
+  "${GITHUB_SHA:-lokal}" "$mode" "$nonce" > "$diag/context.txt"
 a() { timeout 8 adb -s "$ANDROID_SERIAL" "$@"; }
 shv() { a shell "$@" | tr -d '\r'; }
 radio() {
@@ -68,6 +72,11 @@ inspect() {
   fi
   printf 'F6 instrument=%s adb_rc=%s signature=%s count=%s expected=1\n' \
     "$last_instrument" "$last_rc" "$signature" "$count"
+  printf 'instrument=%s\nadb_rc=%s\nsignature=%s\ncount=%s\n' \
+    "$last_instrument" "$last_rc" "$signature" "$count" \
+    > "$diag/$last_instrument.result.txt" ||
+    printf 'F6 diagnostic result_write=FAILED instrument=%s\n' \
+      "$last_instrument" >&2
   [[ $last_rc == 0 ]] && grep -Fxq 'OK (1 test)' "$parsed" &&
     ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed|shortMsg=' "$parsed"
 }
@@ -75,13 +84,16 @@ reap_device() {
   local rc=0
   wait "$pid" || rc=$?
   pid=
-  inspect "$sc" "$rc" "$tmp/device"
+  inspect "$sc" "$rc" "$diag/$sc.instrumentation.txt"
 }
 finish() {
   local rc=$? f
   trap - EXIT INT TERM
   set +e
   printf 'F6 finalize stage=%s body_rc=%s\n' "$stage" "$rc"
+  printf 'stage=%s\nbody_rc=%s\nreason=%s\n' "$stage" "$rc" "$reason" \
+    > "$diag/host-body.txt" ||
+    printf 'F6 diagnostic host_body_write=FAILED\n' >&2
   if [[ -n $pid ]]; then reap_device || rc=1; fi
   if [[ -n $sc ]]; then
     collect || { printf 'F6 finalize journal=unavailable scenario=%s\n' "$sc"; rc=1; }
@@ -102,6 +114,9 @@ finish() {
       [[ -s $f ]] || { printf 'F6 missing_or_empty=%s\n' "${f##*/}"; rc=1; }
     done
   fi
+  printf 'stage=%s\nfinal_rc=%s\nradio_restore=%s\nreason=%s\n' \
+    "$stage" "$rc" "$restored" "$reason" > "$diag/host-final.txt" ||
+    printf 'F6 diagnostic host_final_write=FAILED\n' >&2
   rm -rf "$tmp"
   printf 'F6 end mode=%s stage=%s rc=%s\n' "$mode" "$stage" "$rc"
   exit "$rc"
@@ -148,7 +163,7 @@ start() {
   sc=$1; mark "$sc.start"
   timeout 250 adb -s "$ANDROID_SERIAL" shell am instrument -w \
     -e class 'id.pilun.app.NetworkGateDeviceAcceptanceTest#siklusNyata' \
-    -e f6nonce "$nonce" -e f6scenario "$sc" "$runner" > "$tmp/device" 2>&1 &
+    -e f6nonce "$nonce" -e f6scenario "$sc" "$runner" > "$diag/$sc.instrumentation.txt" 2>&1 &
   pid=$!
 }
 endrun() {
@@ -178,9 +193,9 @@ if [[ $mode == preflight ]]; then start "$pre"; endrun; mark complete; exit 0; f
 for cls in NetworkGateUiAcceptanceTest NetworkGateInFlightTest; do
   mark "$cls.instrument"; adb_rc=0
   timeout 75 adb -s "$ANDROID_SERIAL" shell am instrument -w \
-    -e class "id.pilun.app.$cls" "$runner" > "$tmp/test" 2>&1 || adb_rc=$?
+    -e class "id.pilun.app.$cls" "$runner" > "$diag/$cls.instrumentation.txt" 2>&1 || adb_rc=$?
   mark "$cls.result"
-  if inspect "$cls" "$adb_rc" "$tmp/test"; then result=PASS; else result=TEST_FAILED; fi
+  if inspect "$cls" "$adb_rc" "$diag/$cls.instrumentation.txt"; then result=PASS; else result=TEST_FAILED; fi
   if [[ $cls == NetworkGateUiAcceptanceTest ]]; then ui=$result; else flight=$result; fi
   [[ $result == PASS ]]
 done
