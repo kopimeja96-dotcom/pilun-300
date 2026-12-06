@@ -1,0 +1,72 @@
+name: Bukti Ed25519 dalam APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ed25519-apk:
+    name: Ed25519 APK - x86_64 API 29
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PILUN_BUILD_PYTHON: python3.11
+
+    steps:
+      - name: Checkout commit yang diuji
+        uses: actions/checkout@v4
+
+      - name: Siapkan Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Siapkan Python build 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Siapkan Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Siapkan Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Pasang SDK aplikasi
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Aktifkan akses KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm
+          test -w /dev/kvm
+
+      - name: Jalankan bukti di emulator x86_64 API 29
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: bash tools/bukti_ed25519_apk.sh
+
+      - name: Unggah bukti meskipun tahap sebelumnya gagal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bukti-ed25519-apk-${{ github.sha }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            bukti-ci/ed25519-apk/
+            android/app/build/outputs/androidTest-results/connected/
+            android/app/build/reports/androidTests/connected/
+            android/app/build/outputs/apk/debug/
+            android/app/build/outputs/apk/androidTest/debug/
