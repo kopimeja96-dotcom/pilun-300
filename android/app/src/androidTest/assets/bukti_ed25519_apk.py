@@ -43,7 +43,7 @@ def buktikan():
 
     Build = jclass("android.os.Build")
     Process = jclass("android.os.Process")
-    harus(cryptography.__version__ == "3.4.8", "versi cryptography")
+    harus(cryptography.__version__ == "42.0.8", "versi cryptography")
     harus(sys.version_info[:2] == (3, 11), "versi Python")
 
     privat = Ed25519PrivateKey.generate()
