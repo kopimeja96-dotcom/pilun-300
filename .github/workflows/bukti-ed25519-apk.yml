@@ -40,21 +40,45 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
-          printf "sdk.dir=%s\n" "$ANDROID_HOME" > android/local.properties
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > android/local.properties
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           printf '%s\n' "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           printf '%s\n' "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
-      - name: Aktifkan akses KVM
+      - name: Aktifkan dan buktikan akses KVM
         shell: bash
         run: |
           set -Eeuo pipefail
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
-              | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+          mkdir -p bukti-ci/ed25519-apk
+          exec > >(tee bukti-ci/ed25519-apk/kvm.txt) 2>&1
+          set -x
+          id
+          if [[ ! -c /dev/kvm ]]; then
+            echo "FAIL: /dev/kvm tidak tersedia sebagai perangkat karakter"
+            exit 1
+          fi
+          ls -l /dev/kvm
+          sudo -n chgrp "$(id -gn)" /dev/kvm
+          sudo -n chmod g+rw /dev/kvm
+          ls -l /dev/kvm
           test -r /dev/kvm
           test -w /dev/kvm
+          python3 - <<'PY'
+          import fcntl
+          import os
+          
+          kvm = os.open("/dev/kvm", os.O_RDWR | os.O_CLOEXEC)
+          try:
+              version = fcntl.ioctl(kvm, 0xAE00, 0)
+              if version != 12:
+                raise RuntimeError("KVM API bukan 12: " + str(version))
+              vm = fcntl.ioctl(kvm, 0xAE01, 0)
+              os.close(vm)
+              print("PASS: KVM_GET_API_VERSION=12 dan KVM_CREATE_VM")
+              print("uid=" + str(os.getuid()) + " gid=" + str(os.getgid()))
+          finally:
+              os.close(kvm)
+          PY
 
       - name: Jalankan bukti di emulator x86_64 API 29
         uses: reactivecircus/android-emulator-runner@v2
