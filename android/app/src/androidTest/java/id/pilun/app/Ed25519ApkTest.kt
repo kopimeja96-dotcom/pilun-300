@@ -48,7 +48,7 @@ class Ed25519ApkTest {
 
             assertEquals("PASS", report.getString("status"))
             assertEquals("Chaquopy di Android", report.getString("runtime"))
-            assertEquals("3.4.8", report.getString("cryptography"))
+            assertEquals("42.0.8", report.getString("cryptography"))
             assertEquals(Process.myPid(), report.getInt("pid"))
             assertEquals("PASS", report.getString("native_verify"))
             assertEquals("PASS", report.getString("native_reject"))
