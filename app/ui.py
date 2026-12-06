@@ -2308,6 +2308,32 @@ def versi_tutup():
         session["versi_diabaikan"] = h["versi_baru"]
     return redirect(request.referrer or url_for("daftar"))
 
+
+# ---------- Update langsung dari dalam aplikasi (v0.5.0-uji, pembaruan.py) ----------
+# Tombol Perbarui di banner memulai unduhan Setup dari aset rilis resmi di
+# latar; sesudah SHA256 cocok, pembantu terpisah dijalankan dan aplikasi
+# menutup dirinya — pembantu menunggu port bebas, menjalankan Setup, lalu
+# membuka lagi pintasan PILUN 300. Kedua rute wajib sesi masuk (bukan
+# BEBAS_LOGIN); peran apa pun boleh memperbarui.
+import pembaruan as _pembaruan_mod
+
+def _keluar_pembaruan():
+    def _m():
+        time.sleep(2)
+        os._exit(0)
+    _threading_versi.Thread(target=_m, daemon=True).start()
+
+_PEMBARUAN = _pembaruan_mod.Pembaruan(keluar=_keluar_pembaruan)
+
+@app.route("/versi/perbarui", methods=["POST"])
+def versi_perbarui():
+    _PEMBARUAN.mulai()
+    return jsonify(_PEMBARUAN.potret())
+
+@app.route("/versi/status")
+def versi_status():
+    return jsonify(_PEMBARUAN.potret())
+
 # ---------- Dokumen SELRA (v0.3.0-uji, pilun_selra_dok.py) ----------
 import pilun_selra_dok as _selra_dok
 

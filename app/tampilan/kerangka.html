@@ -47,8 +47,36 @@
     {% else %}<div class="me buruk"><b>Pemakai tidak dikenal</b>{{ saya.ket }}</div>{% endif %}
   </aside>
   <main class="glass main">
-{# v0.3.0-uji: pemberitahuan versi baru (cek_versi.py) — pola .info yang sama dengan pemberitahuan lama. Pengguna bebas Perbarui atau Abaikan; tidak ada pembaruan paksa. #}
-{% if info_versi %}<div class="info"><span>Versi baru PILUN tersedia: <b>{{ info_versi.versi_baru }}</b>. Unduh dari halaman rilis GitHub, lalu pasang seperti biasa.</span><a href="{{ info_versi.url }}" target="_blank" rel="noopener"><button type="button" class="utama">Perbarui</button></a><a href="{{ url_for('versi_tutup') }}">Abaikan, tetap versi ini</a></div>{% endif %}
+{# v0.5.0-uji: pemberitahuan versi baru + update langsung dari dalam aplikasi (pembaruan.py). Pola .info lama; Perbarui mengunduh & memasang sendiri, unduh manual tetap ada sebagai cadangan, Abaikan tetap bebas. #}
+{% if info_versi %}<div class="info"><span>Versi baru PILUN tersedia: <b>{{ info_versi.versi_baru }}</b>.</span><button type="button" class="utama" id="tombol-perbarui">Perbarui</button><a href="{{ info_versi.url }}" target="_blank" rel="noopener">unduh manual dari halaman rilis</a><a href="{{ url_for('versi_tutup') }}">Abaikan, tetap versi ini</a></div>
+<div class="info" id="panel-pembaruan" style="display:none"><span id="teks-pembaruan">Menyiapkan pembaruan…</span><progress id="bar-pembaruan" max="100" value="0" style="margin-left:8px;vertical-align:middle"></progress></div>
+<script>
+(function(){
+  var panel=document.getElementById('panel-pembaruan'),teks=document.getElementById('teks-pembaruan'),
+      bar=document.getElementById('bar-pembaruan'),tombol=document.getElementById('tombol-perbarui'),jalan=false;
+  function mb(x){return Math.round((x||0)/104857.6)/10;}
+  function tampil(s){
+    panel.style.display=''; bar.value=s.persen||0;
+    teks.textContent='Pembaruan '+(s.versi||'')+': '+(s.pesan||s.keadaan)+
+      (s.keadaan==='mengunduh'&&s.total?' ('+mb(s.diterima)+' dari '+mb(s.total)+' MB)':'');
+  }
+  function jajak(){
+    fetch('{{ url_for("versi_status") }}').then(function(r){return r.json();}).then(function(s){
+      if(s.keadaan==='diam'){panel.style.display='none';jalan=false;return;}
+      tampil(s);
+      if(s.keadaan==='mengunduh'||s.keadaan==='memverifikasi'){setTimeout(jajak,1200);}
+      else{jalan=false;if(tombol){tombol.disabled=(s.keadaan==='selesai');}}
+    }).catch(function(){jalan=false;});
+  }
+  if(tombol){tombol.addEventListener('click',function(){
+    tombol.disabled=true;
+    fetch('{{ url_for("versi_perbarui") }}',{method:'POST'}).then(function(r){return r.json();})
+      .then(function(s){tampil(s);if(!jalan){jalan=true;jajak();}})
+      .catch(function(){panel.style.display='';teks.textContent='Tidak dapat memulai pembaruan.';tombol.disabled=false;});
+  });}
+  jajak();
+})();
+</script>{% endif %}
 {% block isi %}{% endblock %}
   </main>
 </div>
