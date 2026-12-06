@@ -39,10 +39,9 @@ class Ed25519ApkTest {
             // Namespace terpisah; tidak mengubah modul autentikasi aplikasi.
             val builtins = python.getModule("builtins")
             val scope = builtins.callAttr("dict")
-            scope.put("__name__", "bukti_ed25519_apk")
+            scope.callAttr("__setitem__", "__name__", "bukti_ed25519_apk")
             builtins.callAttr("exec", source, scope)
-            val function = scope.get("buktikan")
-                ?: error("Fungsi buktikan tidak ditemukan")
+            val function = scope.callAttr("__getitem__", "buktikan")
             val report = JSONObject(function.call().toString())
             report.put("target_package", target.packageName)
 
